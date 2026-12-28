@@ -387,8 +387,8 @@ var dibujo = {
     if (!fondoMenu(ctx, .7, '#5f2d4a')) estante(ctx, 520, est.t);
     esc(ctx, 'CRÉDITOS', 480, 70, 40, '#ffd23f');
     ['EL TORNEO DE LA TERTULIA', 'Un juego de pelea amistoso y original',
-      'Gracias a la tertulia por prestar sus personajes', 'Programación, música y escenarios hechos en casa', '', AVISO
-    ].forEach(function (s, i) { if (s) esc(ctx, s, 480, 160 + i * 42, i === 5 ? 20 : 22, i === 5 ? '#3ee6e0' : '#fff'); });
+      'Gracias a la tertulia por prestar sus personajes', 'Programación, música y escenarios hechos en casa', 'GitHub: github.com/JesusKCC', AVISO
+    ].forEach(function (s, i) { esc(ctx, s, 480, 160 + i * 42, i === 5 ? 20 : 22, i === 5 ? '#3ee6e0' : i === 4 ? '#ffd23f' : '#fff'); });
     esc(ctx, 'Enter para volver', 480, 440, 16, '#bbb');
   },
   seleccion: function (ctx) {
