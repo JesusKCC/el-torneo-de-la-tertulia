@@ -1,0 +1,8 @@
+# Capturas y fotos originales: se quedan solo en esta PC
+assets_originales/
+*.zip
+
+# Respaldos y archivos locales
+respaldo_antes_*/
+__pycache__/
+.claude/
