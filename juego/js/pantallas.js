@@ -12,8 +12,24 @@ var P = BL.pantallas = {};
 var est = P.estado = {
   pantalla: 'carga', t: 0, modo: 'arcade', nivel: 'normal', cursor: 0,
   sel: [{ i: 0, listo: false }, { i: 1, listo: false }], p1: 'alex', p2: 'gianna', sede: 'lima',
+  desbloqueado: false, konami: 0, aviso: 0,
   combate: null, arcade: null, pausa: false, sinFoco: false, pausaCursor: 0, cargadas: 0, total: 1, pagina: 0, cajas: false
 };
+
+/* ---------- código Konami (menú MODO DE JUEGO): desbloquea a los jefes como jugables ---------- */
+var KONAMI = [['ArrowUp', 'KeyW'], ['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS'], ['ArrowDown', 'KeyS'], ['ArrowLeft', 'KeyA'],
+  ['ArrowRight', 'KeyD'], ['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD'], ['KeyB'], ['KeyA']];
+var pasos = []; /* últimas teclas pulsadas en el menú */
+function roster() { return est.desbloqueado ? BL.datos.orden.concat(BL.datos.jefes) : BL.datos.orden; }
+BL.entrada.alPulsar(function (codigo, repetida) {
+  if (repetida || est.pantalla !== 'modo' || est.desbloqueado) return;
+  pasos.push(codigo);
+  if (pasos.length > KONAMI.length) pasos.shift();
+  if (pasos.length === KONAMI.length && KONAMI.every(function (k, i) { return k.indexOf(pasos[i]) >= 0; })) {
+    est.desbloqueado = true; est.aviso = est.t + 240;
+    sfx('elegir');
+  }
+});
 
 /* ---------- textos ---------- */
 function generico(id, campo) {
@@ -112,7 +128,7 @@ function sprite(ctx, id, x, pie, alto, mira, t) {
 /* ---------- navegación ---------- */
 function musica(id) { BL.efectos.audio('musica', id); }
 function ir(nombre) {
-  est.pantalla = nombre; est.t = 0; est.pausa = false;
+  est.pantalla = nombre; est.t = 0; est.pausa = false; est.aviso = 0; pasos = [];
   BL.efectos.limpiar();
   if (!est.sinFoco) BL.efectos.audio('pausar', false);
   if (nombre === 'titulo' || nombre === 'modo' || nombre === 'controles' || nombre === 'creditos') musica('titulo');
@@ -156,7 +172,9 @@ function iniciarArcade(id, desde) {
   var ultimo = id === 'librero' ? 'matt' : 'librero';
   var resto = barajar(BL.datos.orden.filter(function (x) { return x !== id && x !== ultimo; }));
   resto.push(ultimo);
-  est.arcade = { id: id, rivales: resto.concat(BL.datos.jefes), i: desde || 0 };
+  /* quien juega con un jefe no pelea contra sí mismo */
+  var jefes = BL.datos.jefes.filter(function (x) { return x !== id; });
+  est.arcade = { id: id, rivales: resto.concat(jefes), i: desde || 0 };
   est.p1 = id;
   siguienteRival();
 }
@@ -216,16 +234,17 @@ var logica = {
       var s = est.sel[j];
       if (!s.listo) {
         var i = s.i;
-        if (mm.izq) i = (i & 4) + ((i + 3) & 3);
-        if (mm.der) i = (i & 4) + ((i + 1) & 3);
-        if (mm.arr || mm.aba) i = (i + 4) % 8;
+        var n = roster().length, c = n / 2; /* dos filas */
+        if (mm.izq) i = i - i % c + (i % c + c - 1) % c;
+        if (mm.der) i = i - i % c + (i % c + 1) % c;
+        if (mm.arr || mm.aba) i = (i + c) % n;
         if (i !== s.i) { s.i = i; sfx('mover'); }
         if (mm.ok) { s.listo = est.t + 1; sfx('elegir'); }
         else if (mm.atras && !mm.pausa) { sfx('atras'); est.cursor = 0; ir('modo'); }
       } else if (mm.atras) { s.listo = false; sfx('atras'); }
     });
     if (est.pantalla !== 'seleccion') return;
-    var o = BL.datos.orden;
+    var o = roster();
     if (versus) {
       var a = est.sel[0], b = est.sel[1];
       if (a.listo && b.listo && est.t - Math.max(a.listo, b.listo) > 20) { est.p1 = o[a.i]; est.p2 = o[b.i]; prepararVs(); }
@@ -234,7 +253,7 @@ var logica = {
       if (est.modo === 'arcade') iniciarArcade(id);
       else {
         /* entrenamiento: el muñeco es el siguiente de la rejilla */
-        est.p1 = id; est.p2 = o[(est.sel[0].i + 1) % 8]; prepararVs();
+        est.p1 = id; est.p2 = o[(est.sel[0].i + 1) % o.length]; prepararVs();
       }
     }
   },
@@ -346,6 +365,7 @@ var dibujo = {
       return m[0] === 'dificultad' ? 'DIFICULTAD: ‹ ' + NOMBRE_NIVEL[est.nivel] + ' ›' : m[1];
     }), est.cursor, 150, 50, 26);
     esc(ctx, 'W/S o ↑/↓ para elegir · Enter para aceptar · Esc atrás', 480, 460, 16, '#bbb');
+    if (est.t < est.aviso) esc(ctx, '¡MERLÍN Y KEVIN DESBLOQUEADOS!', 480, 505, 26, est.t % 20 < 10 ? '#ffd23f' : '#3ee6e0');
   },
   controles: function (ctx) {
     fondoMenu(ctx, .78, '#2d4a5f');
@@ -372,12 +392,13 @@ var dibujo = {
     esc(ctx, 'Enter para volver', 480, 440, 16, '#bbb');
   },
   seleccion: function (ctx) {
-    var o = BL.datos.orden, versus = est.modo === 'versus', t = est.t;
+    var o = roster(), versus = est.modo === 'versus', t = est.t;
     fondoMenu(ctx, .68, '#33305e');
     esc(ctx, 'ELIGE TU LUCHADOR', 480, 30, 34, '#ffd23f');
-    var x0 = 298, y0 = 62, cw = 82, ch = 90, sep = 94;
+    var cols = o.length / 2, ancha = cols > 4;
+    var x0 = ancha ? 296 : 298, y0 = 62, cw = ancha ? 68 : 82, ch = ancha ? 75 : 90, sep = ancha ? 75 : 94;
     o.forEach(function (id, i) {
-      var x = x0 + (i % 4) * sep, y = y0 + (i / 4 | 0) * 100;
+      var x = x0 + (i % cols) * sep, y = y0 + (i / cols | 0) * 100;
       cara(ctx, id, x, y, cw, ch);
       [0, 1].forEach(function (j) {
         if (j === 1 && !versus) return;
@@ -397,7 +418,8 @@ var dibujo = {
     esc(ctx, versus ? 'J1: WASD + F (G deshace)   J2: flechas + K (L deshace)   Esc: volver' : 'Mover: WASD o flechas · Elegir: Enter/F · Esc: volver', 480, 525, 14, '#bbb');
   },
   jefe: function (ctx) {
-    var t = est.t, id = est.p2, p = BL.datos.personajes[id], n = BL.datos.jefes.indexOf(id);
+    var t = est.t, id = est.p2, p = BL.datos.personajes[id];
+    var finales = est.arcade.rivales.filter(esJefe), n = finales.indexOf(id);
     var fondo = false;
     if (BL.escenarios && BL.escenarios.dibujarFondo) {
       try {
@@ -414,7 +436,7 @@ var dibujo = {
     sprite(ctx, id, 720 + 320 * (1 - k) * (1 - k), 490, 380, -1, t);
     ctx.restore();
     esc(ctx, n ? 'QUEDA UNA ÚLTIMA DUDA' : 'LA TERTULIA AÚN NO TERMINA', 300, 46, 24, '#3ee6e0', 'center', 540);
-    esc(ctx, 'JEFE FINAL ' + (n + 1) + ' DE ' + BL.datos.jefes.length, 300, 84, 20, '#fff');
+    esc(ctx, 'JEFE FINAL ' + (n + 1) + ' DE ' + finales.length, 300, 84, 20, '#fff');
     esc(ctx, p.nombre, 300, 138, 52, '#ffd23f', 'center', 540);
     parrafo(ctx, BL.textoLore(id, 'apodo'), 300, 184, 500, 18, p.color2, 'center', 2);
     parrafo(ctx, BL.textoLore(id, 'resumen'), 300, 238, 500, 18, '#fff', 'center', 6);
@@ -440,7 +462,7 @@ var dibujo = {
     esc(ctx, 'SEDE: ' + BL.datos.sedes[est.sede].nombre, 480, 456, 28, '#fff');
     esc(ctx, BL.datos.sedes[est.sede].lugar, 480, 485, 18, '#ffd23f', 'center', 420);
     if (est.arcade) {
-      var jefes = BL.datos.jefes, j = jefes.indexOf(est.p2);
+      var jefes = est.arcade.rivales.filter(esJefe), j = jefes.indexOf(est.p2);
       esc(ctx, j >= 0 ? 'JEFE FINAL ' + (j + 1) + ' DE ' + jefes.length
         : 'COMBATE ' + (est.arcade.i + 1) + ' DE ' + (est.arcade.rivales.length - jefes.length), 480, 40, 24, '#3ee6e0');
     }
@@ -500,7 +522,7 @@ function ficha(ctx, id, j, s) {
   esc(ctx, p.nombre, x, 70, 24, j ? '#3ee6e0' : '#ffd23f', 'center', 270);
   parrafo(ctx, BL.textoLore(id, 'apodo'), x, 98, 270, 15, '#c9c2e0', 'center', 2);
   sprite(ctx, id, x, 390, 260, j ? -1 : 1, est.t);
-  esc(ctx, 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
+  esc(ctx, esJefe(id) ? 'JEFE FINAL' : 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
   esc(ctx, 'ESPECIAL: ' + p.especial.nombre, x, 436, 16, '#9be7ff', 'center', 280);
   if (s.listo) esc(ctx, '¡LISTO!', x, 270, 40, '#fff');
 }
