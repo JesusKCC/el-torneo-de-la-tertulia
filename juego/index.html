@@ -2,13 +2,41 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0a12">
 <title>El Torneo de la Tertulia</title>
 <link rel="icon" href="data:,">
 <style>
   html,body{margin:0;height:100%;background:#0b0a12;overflow:hidden}
   body{display:flex;align-items:center;justify-content:center}
   canvas{width:min(100vw,177.78vh);height:min(100vh,56.25vw);display:block}
+
+  /* Celular: js/tactil.js pone la clase "movil" en <html> */
+  html.movil body{position:fixed;top:0;right:0;bottom:0;left:0;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+  html.movil canvas{width:min(100vw,177.78vh);height:min(100vh,56.25vw);width:min(100dvw,177.78dvh);height:min(100dvh,56.25dvw)}
+  @media (orientation:portrait){
+    html.movil.vertical body{align-items:flex-start;padding-top:env(safe-area-inset-top,0px)}
+  }
+
+  html.movil #tactil{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:2;pointer-events:none;font-family:monospace;font-weight:bold}
+  html.movil #esquina{position:absolute;right:8px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);width:0;height:0}
+  html.movil #tactil .boton{position:absolute;box-sizing:border-box;border:2px solid #ffd23f;border-radius:50%;background:#120d1f;color:#ffd23f;text-align:center;white-space:nowrap;opacity:.5}
+  html.movil #tactil #boton-patada,html.movil #tactil #boton-agarre{border-color:#3ee6e0;color:#3ee6e0}
+  html.movil #tactil #boton-pausa{border-radius:10px}
+  html.movil #tactil .boton.tenue{opacity:.35}
+  html.movil #tactil .boton.listo{opacity:.9;background:#ffd23f;color:#120d1f;box-shadow:0 0 18px 6px #ffd23f}
+  html.movil #tactil .boton.pulsado{opacity:.9;background:#3b2d63}
+  html.movil #palanca{position:absolute;left:24px;left:calc(env(safe-area-inset-left,0px) + 24px);bottom:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);box-sizing:border-box;border:2px solid #3ee6e0;border-radius:50%;background:rgba(18,13,31,.7);opacity:.5}
+  html.movil #palanca.pulsado{opacity:.9}
+  @media (orientation:portrait){html.movil.vertical #palanca{left:8px}} /* no toca AGARRE */
+  html.movil #pomo{position:absolute;left:50%;top:50%;border-radius:50%;background:#3ee6e0}
+
+  html.movil #giro{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:3;flex-direction:column;align-items:center;justify-content:center;background:#0b0a12;color:#ffd23f;font-family:monospace;text-align:center}
+  html.movil #giro p{margin:0 16px 24px;font-size:24px;font-weight:bold}
+  html.movil #giro button{margin:8px;min-width:240px;min-height:52px;border:2px solid #3ee6e0;border-radius:8px;background:#120d1f;color:#3ee6e0;font:bold 16px monospace}
 </style>
 </head>
 <body>
@@ -41,6 +69,7 @@
 <script src="js/sedes/dudas.js"></script>
 <script src="js/sedes/pitucorp.js"></script>
 <script src="js/entrada.js"></script>
+<script src="js/tactil.js"></script>
 <script src="js/efectos.js"></script>
 <script src="js/animador.js"></script>
 <script src="js/luchador.js"></script>

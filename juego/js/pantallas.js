@@ -2,11 +2,20 @@
 'use strict';
 var BL = window.BL = window.BL || {};
 
+var movil = !!(BL.tactil && BL.tactil.movil);
 var AVISO = 'Parodia amistosa. Frases y finales son ficción.';
 var MODOS = [['arcade', 'ARCADE (1J vs CPU)'], ['versus', 'VERSUS (2J)'], ['entrenamiento', 'ENTRENAMIENTO'],
   ['controles', 'CONTROLES'], ['creditos', 'CRÉDITOS'], ['dificultad', 'DIFICULTAD']];
+if (movil) {
+  MODOS = MODOS.filter(function (m) { return m[0] !== 'versus'; }).map(function (m) {
+    return m[0] === 'arcade' ? ['arcade', 'ARCADE'] : m;
+  });
+}
 var NIVELES = ['facil', 'normal', 'dificil'];
 var NOMBRE_NIVEL = { facil: 'FÁCIL', normal: 'NORMAL', dificil: 'DIFÍCIL' };
+var PANTALLAS_TODO = { carga: 1, titulo: 1, controles: 1, creditos: 1, jefe: 1, vs: 1, final: 1 };
+var PAUSA_IDS = ['continuar', 'seleccion', 'menu'];
+var RES_IDS = ['revancha', 'seleccion', 'menu'];
 
 var P = BL.pantallas = {};
 var est = P.estado = {
@@ -204,6 +213,7 @@ function iniciarArcade(id, desde) {
 function empezarCombate() { crearCombate(); ir('combate'); }
 
 function abrirSeleccion() {
+  if (movil && est.modo === 'versus') est.modo = 'arcade';
   est.arcade = null;
   est.sel = [{ i: est.sel[0].i, listo: false }, { i: est.sel[1].i, listo: false }];
   ir('seleccion');
@@ -335,7 +345,115 @@ function pausar() {
 }
 function reanudar() { est.pausa = false; BL.entrada.soltarTodo(); BL.efectos.audio('pausar', false); }
 
+/* ---------- zonas táctiles ---------- */
+function zonas() {
+  if (!movil) return [];
+  var p = est.pantalla, res = [];
+  if (PANTALLAS_TODO[p] || (p === 'resultado' && est.modo === 'arcade')) {
+    return [{ id: 'todo', x: 0, y: 0, w: 960, h: 540 }];
+  }
+  if (p === 'modo') {
+    res.push({ id: 'atras', x: 12, y: 12, w: 130, h: 60 });
+    MODOS.forEach(function (it, i) {
+      res.push({ id: it[0], x: 280, y: 130 + 72 * i - 31, w: 400, h: 62 });
+    });
+    return res;
+  }
+  if (p === 'seleccion') {
+    res.push({ id: 'atras', x: 12, y: 12, w: 130, h: 60 });
+    var o = roster(), ys = [80, 184, 308];
+    filas().forEach(function (fila, fy) {
+      var x0 = 640 - fila.length * 60;
+      fila.forEach(function (idx, fx) {
+        res.push({ id: o[idx], x: x0 + fx * 120, y: ys[fy] - 6, w: 120, h: 104 });
+      });
+    });
+    res.push({ id: 'pelear', x: 640, y: 424, w: 300, h: 84 });
+    return res;
+  }
+  if (p === 'combate') {
+    if (!est.pausa) return [];
+    PAUSA_IDS.forEach(function (id, i) {
+      res.push({ id: id, x: 280, y: 250 + 84 * i - 35, w: 400, h: 70 });
+    });
+    return res;
+  }
+  if (p === 'resultado') {
+    RES_IDS.forEach(function (id, i) {
+      res.push({ id: id, x: 420, y: 380 + 62 * i - 30, w: 400, h: 60 });
+    });
+    return res;
+  }
+  if (p === 'continuar') {
+    return [
+      { id: 'repetir', x: 370, y: 350, w: 230, h: 70 },
+      { id: 'salir', x: 620, y: 350, w: 210, h: 70 }
+    ];
+  }
+  return [];
+}
+
+function dentro(p, z) {
+  return p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h;
+}
+
+function aplicarToque(toque, m) {
+  if (!toque) return;
+  var p = est.pantalla;
+  if (PANTALLAS_TODO[p] || (p === 'resultado' && est.modo === 'arcade')) {
+    m.ok = true;
+    return;
+  }
+  var zs = zonas(), hit = null, i;
+  for (i = 0; i < zs.length; i++) {
+    if (dentro(toque, zs[i])) { hit = zs[i]; break; }
+  }
+  if (!hit) return;
+  if (p === 'modo') {
+    if (hit.id === 'atras') { m.atras = true; return; }
+    for (i = 0; i < MODOS.length; i++) {
+      if (MODOS[i][0] === hit.id) { est.cursor = i; m.ok = true; return; }
+    }
+    return;
+  }
+  if (p === 'seleccion') {
+    if (hit.id === 'atras') { m.atras = true; return; }
+    if (est.sel[0].listo) return;
+    if (hit.id === 'pelear') { m.ok = true; return; }
+    var idx = roster().indexOf(hit.id);
+    if (idx >= 0) {
+      if (idx !== est.sel[0].i) { est.sel[0].i = idx; sfx('mover'); }
+      else m.ok = true;
+    }
+    return;
+  }
+  if (p === 'combate' && est.pausa) {
+    i = PAUSA_IDS.indexOf(hit.id);
+    if (i >= 0) { est.pausaCursor = i; m.ok = true; }
+    return;
+  }
+  if (p === 'resultado') {
+    i = RES_IDS.indexOf(hit.id);
+    if (i >= 0) { est.cursor = i; m.ok = true; }
+    return;
+  }
+  if (p === 'continuar') {
+    if (hit.id === 'repetir') { m.ok = true; return; }
+    if (hit.id === 'salir' && est.t > 40) { /* que un toque del combate no saque del arcade */ sfx('atras'); est.arcade = null; ir('titulo'); }
+  }
+}
+
 /* ---------- dibujo ---------- */
+function boton(ctx, z, texto, activo, tam, borde) {
+  ctx.save();
+  ctx.fillStyle = activo ? 'rgba(34,24,62,.88)' : 'rgba(18,13,31,.78)';
+  ctx.fillRect(z.x, z.y, z.w, z.h);
+  ctx.strokeStyle = borde || (activo ? '#ffd23f' : '#3ee6e0');
+  ctx.lineWidth = activo ? 3 : 2;
+  ctx.strokeRect(z.x + 1, z.y + 1, z.w - 2, z.h - 2);
+  esc(ctx, texto, z.x + z.w / 2, z.y + z.h / 2, tam || 24, activo ? '#ffd23f' : '#fff', 'center', z.w - 20);
+  ctx.restore();
+}
 function opciones(ctx, lista, cursor, y, paso, tam) {
   lista.forEach(function (txt, i) {
     var sel = i === cursor;
@@ -350,7 +468,7 @@ var dibujo = {
     var k = est.total ? est.cargadas / est.total : 1;
     ctx.fillStyle = '#120d1f'; ctx.fillRect(280, 300, 400, 18);
     ctx.fillStyle = '#3ee6e0'; ctx.fillRect(283, 303, 394 * k, 12);
-    if (k >= 1) { if (est.t % 60 < 42) esc(ctx, 'PULSA UNA TECLA', 480, 370, 28, '#fff'); }
+    if (k >= 1) { if (est.t % 60 < 42) esc(ctx, movil ? 'TOCA PARA EMPEZAR' : 'PULSA UNA TECLA', 480, 370, 28, '#fff'); }
     else esc(ctx, 'CARGANDO…', 480, 370, 24, '#fff');
   },
   titulo: function (ctx) {
@@ -374,12 +492,21 @@ var dibujo = {
     });
     esc(ctx, 'EL TORNEO', 480, 95 + Math.sin(t / 30) * 4, 72, '#ffd23f');
     esc(ctx, 'DE LA TERTULIA', 480, 165, 36, '#fff');
-    if (t % 60 < 42) esc(ctx, 'PULSA ENTER', 480, 300, 30, '#3ee6e0');
+    if (t % 60 < 42) esc(ctx, movil ? 'TOCA PARA EMPEZAR' : 'PULSA ENTER', 480, 300, 30, '#3ee6e0');
     esc(ctx, AVISO, 480, 522, 16, '#fff');
   },
   modo: function (ctx) {
     if (!fondoMenu(ctx, .62, '#4b2d5f')) estante(ctx, 520, est.t);
     esc(ctx, 'MODO DE JUEGO', 480, 70, 40, '#ffd23f');
+    if (movil) {
+      zonas().forEach(function (z, idx) {
+        if (z.id === 'atras') { boton(ctx, z, 'ATRÁS', false, 20); return; }
+        var i = idx - 1, m = MODOS[i];
+        var txt = m[0] === 'dificultad' ? 'DIFICULTAD: ‹ ' + NOMBRE_NIVEL[est.nivel] + ' ›' : m[1];
+        boton(ctx, z, txt, i === est.cursor, 24);
+      });
+      return;
+    }
     opciones(ctx, MODOS.map(function (m) {
       return m[0] === 'dificultad' ? 'DIFICULTAD: ‹ ' + NOMBRE_NIVEL[est.nivel] + ' ›' : m[1];
     }), est.cursor, 150, 50, 26);
@@ -388,6 +515,20 @@ var dibujo = {
   controles: function (ctx) {
     fondoMenu(ctx, .78, '#2d4a5f');
     esc(ctx, 'CONTROLES', 480, 50, 40, '#ffd23f');
+    if (movil) {
+      var tabla = [['ACCIÓN', 'CÓMO'], ['Moverse', 'palanca a los lados'], ['Saltar', 'palanca arriba'],
+        ['Agacharse', 'palanca abajo'], ['Golpe, Patada, Especial', 'su botón'],
+        ['Golpe bajo / Barrido', 'palanca abajo + GOLPE / PATADA'], ['Agarre', 'botón AGARRE, cerca del rival'],
+        ['Bloquear', 'palanca hacia atrás'], ['Bloqueo bajo', 'atrás y abajo'],
+        ['Súper', 'botón SÚPER con la barra al 100 %'], ['Pausa', 'botón de arriba']];
+      tabla.forEach(function (f, i) {
+        var y = 108 + i * 34;
+        esc(ctx, f[0], 110, y, 20, i ? '#9be7ff' : '#ffd23f', 'left', 340);
+        esc(ctx, f[1], 470, y, 20, i ? '#fff' : '#ffd23f', 'left', 430);
+      });
+      esc(ctx, 'Toca para volver', 480, 510, 16, '#bbb');
+      return;
+    }
     var filas = [['ACCIÓN', 'JUGADOR 1', 'JUGADOR 2'], ['Moverse', 'A / D', '← / →'], ['Saltar', 'W', '↑'], ['Agacharse', 'S', '↓'],
       ['Golpe', 'F', 'K  (Num 1)'], ['Patada', 'G', 'L  (Num 2)'], ['Especial', 'H', 'Ñ  (Num 3)'], ['Agarre (cerca)', 'F + G', 'K + L'],
       ['Bloquear', 'atrás', 'atrás'], ['Bloqueo bajo', 'atrás + S', 'atrás + ↓'],
@@ -407,12 +548,31 @@ var dibujo = {
     ['EL TORNEO DE LA TERTULIA', 'Un juego de pelea amistoso y original',
       'Gracias a la tertulia por prestar sus personajes', 'Programación, música y escenarios hechos en casa', 'GitHub: github.com/JesusKCC', AVISO
     ].forEach(function (s, i) { esc(ctx, s, 480, 160 + i * 42, i === 5 ? 20 : 22, i === 5 ? '#3ee6e0' : i === 4 ? '#ffd23f' : '#fff'); });
-    esc(ctx, 'Enter para volver', 480, 440, 16, '#bbb');
+    esc(ctx, movil ? 'Toca para volver' : 'Enter para volver', 480, 440, 16, '#bbb');
   },
   seleccion: function (ctx) {
     var o = roster(), versus = est.modo === 'versus', t = est.t;
     fondoMenu(ctx, .68, '#33305e');
     esc(ctx, 'ELIGE TU LUCHADOR', 480, 30, 34, '#ffd23f');
+    if (movil) {
+      var s0 = est.sel[0], selId = o[s0.i];
+      esc(ctx, 'PITUCOS MARRONES', 640, 291, 14, '#e8b64c');
+      zonas().forEach(function (z) {
+        if (z.id === 'atras') { boton(ctx, z, 'ATRÁS', false, 20); return; }
+        if (z.id === 'pelear') { boton(ctx, z, '¡PELEAR!', true, 30); return; }
+        var fx = z.x + 18, fy = z.y + 6;
+        cara(ctx, z.id, fx, fy, 84, 92);
+        if (z.id === selId) {
+          ctx.strokeStyle = '#ffd23f';
+          ctx.lineWidth = s0.listo || t % 30 < 20 ? 5 : 2;
+          ctx.strokeRect(fx - 6, fy - 6, 96, 104);
+          esc(ctx, '1P', fx + 16, fy + 12, 16, '#ffd23f');
+        }
+      });
+      fichaMovil(ctx, selId, s0);
+      esc(ctx, 'SEDE: ' + BL.datos.sedes[BL.datos.personajes[selId].sede].nombre, 490, 466, 18, '#fff', 'center', 280);
+      return;
+    }
     var cw = 52, ch = 58, sep = 66, pos = [];
     filas().forEach(function (fila, y) {
       var x0 = 480 - ((fila.length - 1) * sep + cw) / 2;
@@ -464,7 +624,7 @@ var dibujo = {
     parrafo(ctx, BL.textoLore(id, 'resumen'), 300, 238, 500, 18, '#fff', 'center', 6);
     parrafo(ctx, '«' + BL.textoLore(id, est.p1 === 'librero' ? 'fraseLibrero' : 'fraseJefe') + '»', 300, 398, 500, 20, '#ffe9a8', 'center', 3);
     esc(ctx, AVISO, 300, 492, 14, '#c9c2e0', 'center', 540);
-    if (t > 30) esc(ctx, 'Enter para seguir', 300, 520, 18, '#3ee6e0');
+    if (t > 30) esc(ctx, movil ? 'Toca para seguir' : 'Enter para seguir', 300, 520, 18, '#3ee6e0');
   },
   vs: function (ctx) {
     var t = est.t, k = Math.min(1, t / 20);
@@ -488,15 +648,23 @@ var dibujo = {
       esc(ctx, j >= 0 ? 'JEFE FINAL ' + (j + 1) + ' DE ' + jefes.length
         : 'COMBATE ' + (est.arcade.i + 1) + ' DE ' + (est.arcade.rivales.length - jefes.length), 480, 40, 24, '#3ee6e0');
     }
-    esc(ctx, 'Enter para saltar', 480, 515, 14, '#bbb');
+    esc(ctx, movil ? 'Toca para saltar' : 'Enter para saltar', 480, 515, 14, '#bbb');
   },
   combate: function (ctx) {
     est.combate.dibujar(ctx, est.cajas);
-    if (est.modo === 'entrenamiento') esc(ctx, 'ENTRENAMIENTO · Esc para salir', 480, 520, 14, '#fff');
+    if (est.modo === 'entrenamiento') {
+      if (movil) esc(ctx, 'ENTRENAMIENTO', 480, 520, 14, '#fff');
+      else esc(ctx, 'ENTRENAMIENTO · Esc para salir', 480, 520, 14, '#fff');
+    }
     if (est.pausa) {
       ctx.fillStyle = 'rgba(12,9,28,.78)'; ctx.fillRect(0, 0, 960, 540);
       esc(ctx, 'PAUSA', 480, 160, 56, '#ffd23f');
-      opciones(ctx, ['CONTINUAR', 'SELECCIÓN', 'MENÚ'], est.pausaCursor, 260, 48, 26);
+      if (movil) {
+        var textosPausa = ['CONTINUAR', 'SELECCIÓN', 'MENÚ'];
+        zonas().forEach(function (z, i) { boton(ctx, z, textosPausa[i], i === est.pausaCursor, 26); });
+      } else {
+        opciones(ctx, ['CONTINUAR', 'SELECCIÓN', 'MENÚ'], est.pausaCursor, 260, 48, 26);
+      }
     }
   },
   resultado: function (ctx) {
@@ -508,11 +676,16 @@ var dibujo = {
     esc(ctx, p.nombre, 620, 140, 46, '#ffd23f', 'center', 500);
     parrafo(ctx, '«' + r.frase + '»', 620, 205, 480, 22, '#fff', 'center', 4);
     parrafo(ctx, '«' + BL.textoLore(r.perdedor, 'fraseDerrota') + '»', 620, 310, 470, 16, '#c9c2e0', 'center', 3);
-    if (est.modo === 'arcade') { if (t > 40) esc(ctx, 'Enter para seguir', 620, 450, 20, '#3ee6e0'); }
-    if (est.modo !== 'arcade') ['REVANCHA', 'SELECCIÓN', 'MENÚ'].forEach(function (s, i) {
-      var sel = i === est.cursor;
-      esc(ctx, (sel ? '▶ ' : '') + s, 620, 390 + i * 40, sel ? 28 : 22, sel ? '#ffd23f' : '#ddd');
-    });
+    if (est.modo === 'arcade') { if (t > 40) esc(ctx, movil ? 'Toca para seguir' : 'Enter para seguir', 620, 450, 20, '#3ee6e0'); }
+    if (est.modo !== 'arcade') {
+      var textosRes = ['REVANCHA', 'SELECCIÓN', 'MENÚ'];
+      if (movil) {
+        zonas().forEach(function (z, i) { boton(ctx, z, textosRes[i], i === est.cursor, 24); });
+      } else textosRes.forEach(function (s, i) {
+        var sel = i === est.cursor;
+        esc(ctx, (sel ? '▶ ' : '') + s, 620, 390 + i * 40, sel ? 28 : 22, sel ? '#ffd23f' : '#ddd');
+      });
+    }
   },
   continuar: function (ctx) {
     var n = Math.max(0, 9 - Math.floor(est.t / 60));
@@ -524,7 +697,11 @@ var dibujo = {
     }
     esc(ctx, '¿CONTINUAR?', 600, 140, 52, '#ffd23f');
     esc(ctx, String(n), 600, 270, 130, '#fff');
-    esc(ctx, 'Enter: repetir el combate', 600, 390, 22, '#3ee6e0');
+    if (movil) {
+      zonas().forEach(function (z) {
+        boton(ctx, z, z.id === 'repetir' ? 'REPETIR' : 'SALIR', z.id === 'repetir', 26);
+      });
+    } else esc(ctx, 'Enter: repetir el combate', 600, 390, 22, '#3ee6e0');
     parrafo(ctx, '«' + BL.textoLore(est.p1, 'fraseDerrota') + '»', 600, 445, 500, 18, '#c9c2e0', 'center', 3);
   },
   final: function (ctx) {
@@ -535,7 +712,7 @@ var dibujo = {
     sprite(ctx, est.p1, 200, 450, 310, 1, t);
     ctx.fillStyle = 'rgba(18,13,31,.8)'; ctx.fillRect(380, 130, 540, 270);
     parrafo(ctx, paginas[Math.min(est.pagina, paginas.length - 1)], 650, 180, 490, 24, '#fff', 'center', 8);
-    esc(ctx, (est.pagina + 1) + ' / ' + paginas.length + '  ·  Enter', 650, 430, 18, '#3ee6e0');
+    esc(ctx, (est.pagina + 1) + ' / ' + paginas.length + (movil ? '  ·  Toca' : '  ·  Enter'), 650, 430, 18, '#3ee6e0');
   }
 };
 
@@ -547,6 +724,15 @@ function ficha(ctx, id, j, s) {
   if (!esJefe(id)) esc(ctx, esPituco(id) ? 'EQUIPO: PITUCOS MARRONES' : 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
   esc(ctx, 'ESPECIAL: ' + p.especial.nombre, x, 436, 16, '#9be7ff', 'center', 280);
   if (s.listo) esc(ctx, '¡LISTO!', x, 270, 40, '#fff');
+}
+function fichaMovil(ctx, id, s) {
+  var p = BL.datos.personajes[id], x = 170;
+  esc(ctx, p.nombre, x, 96, 24, '#ffd23f', 'center', 300);
+  parrafo(ctx, BL.textoLore(id, 'apodo'), x, 124, 300, 15, '#c9c2e0', 'center', 2);
+  sprite(ctx, id, x, 420, 250, 1, est.t);
+  if (!esJefe(id)) esc(ctx, esPituco(id) ? 'EQUIPO: PITUCOS MARRONES' : 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 446, 16, '#fff', 'center', 300);
+  esc(ctx, 'ESPECIAL: ' + p.especial.nombre, x, 470, 16, '#9be7ff', 'center', 300);
+  if (s.listo) esc(ctx, '¡LISTO!', x, 290, 40, '#fff');
 }
 function lore(ctx, id) {
   ctx.fillStyle = 'rgba(18,13,31,.7)'; ctx.fillRect(668, 62, 284, 400);
@@ -575,6 +761,7 @@ function mapa(ctx, sede, sede2) {
 
 P.paso = function () {
   var m = BL.entrada.menu();
+  if (movil && BL.tactil && BL.tactil.tomarToque) aplicarToque(BL.tactil.tomarToque(), m);
   est.t++;
   logica[est.pantalla](m);
   if (est.pantalla !== 'combate') BL.efectos.actualizar();
@@ -590,5 +777,6 @@ P.pausar = pausar;
 P.abrirSeleccion = abrirSeleccion;
 P.iniciarArcade = iniciarArcade;
 P.crearCombate = crearCombate;
+P.zonas = zonas;
 P.AVISO = AVISO;
 })();

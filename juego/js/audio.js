@@ -628,7 +628,7 @@
           crearRuido();
           actGanancias();
         }
-        if (ctx.state === 'suspended') ctx.resume();
+        if (ctx.state !== 'running') ctx.resume(); // iOS usa 'interrupted'
         if (musPendiente) lanzarMusica(musPendiente);
       } catch (e) {}
     },

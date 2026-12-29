@@ -73,6 +73,11 @@ function fijarVirtual(jug, obj) {
 function soltarTodo() { pulsadas = {}; nuevas = {}; actual = [null, null]; previo = [{}, {}]; }
 
 var oyentes = [];
+
+/* Controles táctiles (tactil.js): como una tecla, pero sin evento de teclado */
+function pulsarCodigo(c) { nuevas[c] = true; pulsadas[c] = true; oyentes.forEach(function (fn) { fn(c, false); }); }
+function soltarCodigo(c) { delete pulsadas[c]; }   // NO borra nuevas: un toque muy corto conserva su flanco
+
 function conectar(ventana) {
   ventana.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey) return;
@@ -89,7 +94,7 @@ function conectar(ventana) {
 }
 
 BL.entrada = { leer: leer, menu: menu, finPaso: finPaso, fijarVirtual: fijarVirtual, soltarTodo: soltarTodo,
-  conectar: conectar, alPulsar: function (fn) { oyentes.push(fn); },
+  conectar: conectar, pulsarCodigo: pulsarCodigo, soltarCodigo: soltarCodigo, alPulsar: function (fn) { oyentes.push(fn); },
   hayVirtual: function (jug) { return !!virtual[jug - 1]; },
   algunaNueva: function () { return Object.keys(nuevas).length > 0; } };
 })();

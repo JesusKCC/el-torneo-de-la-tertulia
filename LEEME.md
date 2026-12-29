@@ -28,3 +28,9 @@ Los apellidos y biografías solo se usan donde había una fuente pública (ver `
 
 ## Merlín y Kevin
 Se pueden elegir desde el inicio en arcade, versus y entrenamiento, con fuerza de personaje normal. También siguen siendo los jefes finales del arcade, ahí con su fuerza de jefe.
+
+## En el celular
+- Se abre en https://jesuskcc.github.io/el-torneo-de-la-tertulia/ (una vez publicados los cambios).
+- Se juega en horizontal.
+- Solo hay modos de una persona.
+- Controles táctiles: palanca, Golpe, Patada, Especial, Agarre, Súper y Pausa.
