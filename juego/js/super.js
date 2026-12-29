@@ -66,12 +66,17 @@ function cancelar(c) {
 /* ---------- golpes ---------- */
 var SONIDO = { alex: 'piedra', gianna: 'lluvia', amigable: 'latigo', lucho: 'notificacion', sofia: 'lazo',
   librero: 'trampa', francisco: 'rayo', matt: 'exorcismo' };
+/* capa a pantalla completa (sobre partículas y marcador) y remate que deja al rival ya en el suelo */
+var CINES = {}, AL_SUELO = {};
 
 function golpear(c, s, final) {
   var Q = BL.datos.super, a = s.l, v = s.v, ef = BL.efectos;
   if (final) s.final = true;
   var caido = v.estado === 'derribado' || v.estado === 'levantarse';
-  if (v.estado === 'ko' || v.estado === 'victoria' || v.vida <= 0 || (caido && !s.atrapado)) return;
+  if (v.estado === 'ko' || v.estado === 'victoria' || v.vida <= 0 || (caido && !s.atrapado)) {
+    if (CINES[a.id]) ef.sfx(SONIDO[a.id], v.x, c.camX); // con la pantalla tapada los golpes se oyen igual
+    return;
+  }
   var alejar = a.x <= v.x ? 1 : -1;
   var atras = alejar > 0 ? v.ent.der : v.ent.izq; // atrás = lejos del atacante
   var bloquea = !s.atrapado && atras && !v.enAire() && (v.libre() || v.estado === 'bloqueando');
@@ -99,6 +104,7 @@ function golpear(c, s, final) {
     if (final) {
       v.cambiarEstado('derribado');
       v.vy = -11; v.vx = alejar * 4; v.empujeX = alejar * 6;
+      if (AL_SUELO[a.id]) { v.y = BL.datos.SUELO; v.vy = v.vx = 0; v.f = 7; } // al volver la imagen ya está tendido
       ef.sfx('impacto_fuerte', x, c.camX);
     } else {
       var combo = v.combo;
@@ -136,6 +142,13 @@ function pose(o, l, t) {
   else if (f < fin - 12) o.k = Math.floor(f / 10) % 2 ? 'golpePrep' : (l.id === 'lucho' || l.id === 'gianna' || l.id === 'matt' ? 'bloqueo' : 'golpe');
   else if (f < fin - 2) { o.k = 'golpePrep'; o.x = t % 4 < 2 ? 1.5 : -1.5; o.sx = 1.04; o.sy = .96; }
   else { o.k = l.id === 'sofia' || l.id === 'alex' ? 'patada' : 'golpe'; o.rot = .04; }
+  /* hojas de 16 cuadros: el lanzador usa sus poses de especial */
+  var hoja = BL.poses && BL.poses[l.id], cuadros = hoja && hoja.frames;
+  if (cuadros && cuadros.esp2) {
+    if (f < 5 || (f >= fin - 12 && f < fin - 2)) o.k = cuadros.esp1 ? 'esp1' : o.k;
+    else o.k = 'esp2';
+    if (AL_SUELO[l.id] && f >= fin + 4 && cuadros.saludo) { o.k = 'saludo'; o.rot = 0; } // se acomoda la corbata
+  }
   if (l.id === 'francisco' || l.id === 'matt') o.y = -10 - Math.sin(t * .15) * 5;
   return o;
 }
@@ -694,7 +707,11 @@ function dibujarFrente(ctx, c) {
 /* congelación cinemática: pantalla oscurecida, retrato grande, líneas de velocidad y nombre */
 function dibujarCine(ctx, c) {
   var s = c.sup, Q = BL.datos.super;
-  if (!s || s.cong <= 0) return;
+  if (!s) return;
+  if (s.cong <= 0) {
+    if (CINES[s.l.id]) { ctx.save(); CINES[s.l.id](ctx, escena(c)); ctx.restore(); }
+    return;
+  }
   var l = s.l, p = l.p, t = Q.congelacion - s.cong, quieto = BL.efectos.reducido();
   var izq = l.lado === 1, entra = quieto ? 1 : lim(t / 14), k = 1 - (1 - entra) * (1 - entra);
   var i;
@@ -743,6 +760,8 @@ function registrarArte(id, arte) {
   if (arte.fondo) FONDOS[id] = arte.fondo;
   if (arte.frente) FRENTES[id] = arte.frente;
   if (arte.sonido) SONIDO[id] = arte.sonido;
+  if (arte.cine) CINES[id] = arte.cine;
+  if (arte.alSuelo) AL_SUELO[id] = true;
 }
 
 BL.super = { registrarArte: registrarArte,

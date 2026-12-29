@@ -23,6 +23,8 @@ Juego de pelea 2D original. Canvas 2D + JS clásico. Se abre con doble clic en `
 | `js/luchador.js`, `js/especiales.js` | núcleo | estados, física, cajas, daño · 8 especiales y entidades (proyectiles, trampa...) |
 | `js/ia.js`, `js/combate.js` | núcleo | CPU · rounds, tiempo, colisiones, cámara, HUD |
 | `js/jefes_poderes.js` | jefes (poderes) | especiales `espejo` y `eco`, fase 2 y súper de los jefes; se carga tras `super.js` |
+| `js/pitucos_poderes.js` | pitucos (poderes) | especiales `teoria`, `ladrido`, `rasta` y arte de sus súper; se carga tras `jefes_poderes.js`. Detalle en [`DISENO_PITUCOS.md`](DISENO_PITUCOS.md) |
+| `js/sedes/pitucorp.js`, `js/musica/pitucorp.js` | pitucos (arte y música) | fondo y pista de la Pitucorp |
 | `js/sedes/{biblioteca,dudas}.js`, `js/musica/{biblioteca,dudas}.js` | jefes (arte y música) | fondos y pistas de los jefes. Detalle en [`DISENO_JEFES.md`](DISENO_JEFES.md) |
 | `js/pantallas.js`, `js/main.js` | núcleo | flujo de pantallas · carga de imágenes, bucle, modo prueba |
 
@@ -32,6 +34,7 @@ Cada dueño edita solo sus archivos. El núcleo debe funcionar si faltan `lore`,
 ```js
 BL.datos = { ANCHO:960, ALTO:540, MUNDO:1400, SUELO:470, personajes:{/*id:Personaje*/},
   orden:['alex','gianna','amigable','lucho','sofia','librero','francisco','matt'],
+  jefes:['merlin','kevin'], pitucos:['cinesmero','porro','abogado'],
   ataques:{/*§7*/}, sedes:{/*id:Sede*/} };
 Personaje = {
   id:'alex', nombre:'ÁLEX FEBRERO', sprite:'img/alex.png', cara:'img/cara_alex.png',
@@ -118,10 +121,10 @@ Enter = aceptar/empezar · Esc = pausa/atrás · M = silencio · F2 = ver cajas.
 `carga → titulo → modo → seleccion → vs → combate → resultado → …`
 - **carga**: precarga con `Image`. Si falla una, silueta de color y `console.warn`; el juego sigue. Pide pulsar una tecla (inicia el audio).
 - **modo**: ARCADE (1J vs CPU) · VERSUS (2J) · ENTRENAMIENTO (vida y energía infinitas, CPU quieta) · CONTROLES · CRÉDITOS. Dificultad fácil/normal/difícil.
-- **seleccion**: rejilla 4×2, ficha con sprite grande y lore, `mapa.png` con marcador pulsante en la sede. "ELIGE TU LUCHADOR", diseño propio. En versus eligen los dos a la vez; mismo personaje permitido (J2 con tinte `color2` al 25 %).
+- **seleccion**: rejilla por filas (tertulia en dos; debajo, bloque PITUCOS MARRONES), ficha con sprite grande y lore, `mapa.png` con marcador pulsante en la sede. "ELIGE TU LUCHADOR", diseño propio. En versus eligen los dos a la vez; mismo personaje permitido (J2 con tinte `color2` al 25 %).
 - **vs**: 180 f, saltable; caras, nombres y `fraseInicio`. Sede: la del rival en arcade, la de J2 en versus.
 - **resultado**: ganador con una `frasesVictoria`. Versus: revancha / selección / menú.
-- **Arcade**: 7 combates: los otros personajes en orden barajado y Librero siempre último (Matt si juegas con Librero). La dificultad sube un 5 % por combate. Al perder: **continuar** con cuenta de 9 a 0 (60 f por número; Enter repite el combate; 0 → título). Tras los 7: **jefes finales** Merlín Mirror y Kevin Zavaleta (`jefe → vs → combate` cada uno; pantalla `jefe` de 300 f, saltable tras 30 f; `BL.datos.jefes`, no seleccionables; ver [`DISENO_JEFES.md`](DISENO_JEFES.md)). Al ganar a los dos: **final** del personaje (3 páginas) → créditos → título.
+- **Arcade**: 7 combates: 3 de la tertulia y 3 pitucos barajados (con un pituco: 4 y 2) y Librero siempre último (Matt si juegas con Librero). El primer pituco pelea en `pitucorp`; los siguientes, en sedes de tertulianos que no salen. La dificultad sube un 5 % por combate. Al perder: **continuar** con cuenta de 9 a 0 (60 f por número; Enter repite el combate; 0 → título). Tras los 7: **jefes finales** Merlín Mirror y Kevin Zavaleta (`jefe → vs → combate` cada uno; pantalla `jefe` de 300 f, saltable tras 30 f; `BL.datos.jefes`, no seleccionables; ver [`DISENO_JEFES.md`](DISENO_JEFES.md)). Al ganar a los dos: **final** del personaje (3 páginas) → créditos → título.
 - **Combate**: `intro(90 f "ROUND N") → pelea → finRound(150 f) → intro | finCombate`. 2 de 3 rounds, 99 s (1 s = 60 f; el reloj para en hitstop y pausa). Tiempo agotado: gana el mayor % de vida. Doble KO o empate exacto: punto para ambos; si ambos llegan a 2, round decisivo único; si vuelve a empatar, gana quien causó más daño total y, si persiste, J1.
 ## 6. Luchador: estados y física
 ```
@@ -136,6 +139,7 @@ finales: ko, victoria
 - Invulnerable: `derribado`, `levantarse`, `ko`, y 8 f tras levantarse solo a agarres. Un golpe en el aire siempre derriba (sin malabares).
 - Bloqueo: `alto` (aéreos) solo de pie; `bajo` solo agachado; `medio` ambos. Especial bloqueado: 10 % de daño, nunca mata.
 - Hitstop: 6 f débil, 9 f fuerte, 12 f especial, 20 f KO (congela a los dos y al reloj; no a los efectos). Cámara centrada en ambos, limitada a 0..440; separación máx. 860.
+- `sinSalto`: una entidad lo marca en el luchador en cada paso para impedirle saltar; se limpia al final de `actualizar` y en cada round. `cambios` cuenta las llamadas a `cambiarEstado`.
 - Orden por paso: entrada → estados → movimiento → cuerpos → entidades → **reunir todos los impactos → aplicarlos a la vez** (permite intercambio) → KO → efectos.
 - Escalado de combo por golpe: 100, 80, 65, 50, 40 % (mínimo). Cada ataque impacta una vez, salvo que §8 diga otra cosa.
 - Cancelación: `golpe`/`patada` en el suelo que toca (o es bloqueado) puede cancelarse en especial durante los 8 f siguientes al hitstop.
@@ -174,6 +178,7 @@ El primer frame activo es el P+1. Ventaja = stun − (A−1+R). El agarre no toc
 ## 9. Animación por cuadros
 - `js/poses.js` (generado) define `BL.poses[id] = {img, altoGuardia, frames}`; cada cuadro `{x,y,w,h,ax,ay}`, `ax,ay` = punto entre los pies. Todos miran a la derecha (`miraBase` no se usa con atlas). Escala `alturaPx/altoGuardia`.
 - `animador.js` elige cuadro por estado y fase P/A/R: andar alterna `andar1, guardia, andar2`; golpe `golpePrep → golpe → golpePrep → guardia`; patada igual con sus cuadros; `golpeBajo` = piernas de `agachado` + torso de `golpe`; `barrido` = `patada` girada a ras de suelo; aéreos girados hacia abajo; especiales según tabla `ESPECIALES`; derribado/KO `caido` (volteado en alex, sofia y francisco).
+- Las hojas de los pitucos son 4×4: añaden `esp1`, `esp2`, `victoria` y `saludo`; si faltan, se usan `golpePrep`, `golpe`, `golpePrep` y `guardia`.
 - Sin franjas ni rig: solo squash e inclinación leves. El dibujo se desplaza para que la punta (tabla `PUNTAS`) coincida con el alcance de la caja; efectos y especiales salen de `BL.animador.punta(l)`. La lógica y el balance no cambian.
 - Sin `poses.js` o sin un atlas se dibuja el sprite único, entero.
 ## 10. CPU

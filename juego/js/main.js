@@ -10,7 +10,7 @@ function arrancar() {
 
   BL.imagenes = {}; BL.caras = {}; BL.atlas = {};
   var lista = [['mapa', 'img/mapa.png', BL.imagenes], ['fondo_titulo', 'img/fondo_titulo.jpg', BL.imagenes]];
-  BL.datos.orden.concat(BL.datos.jefes).forEach(function (id) {
+  BL.datos.orden.concat(BL.datos.jefes, BL.datos.pitucos).forEach(function (id) {
     var p = BL.datos.personajes[id];
     lista.push([id, p.sprite, BL.imagenes, true]);
     lista.push([id, p.cara, BL.caras]);

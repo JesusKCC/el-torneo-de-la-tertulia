@@ -12,10 +12,13 @@ function entre(a, b) { return a + Math.floor(azar() * (b - a + 1)); }
 function foto(yo, rival, combate) {
   var cosas = [];
   combate.entidades.forEach(function (e) {
-    if (e.duenio !== yo && !e.muerta) cosas.push({ tipo: e.tipo, x: e.x, y: e.y, vx: e.vx || 0 });
+    if (e.duenio !== yo && !e.muerta) cosas.push({ tipo: e.tipo, x: e.x, y: e.y, vx: e.vx || 0,
+      ref: e, prediccion: e.prediccion, activa: !e.estalla });
   });
   return { x: rival.x, y: rival.y, estado: rival.estado, ataque: rival.ataque, f: rival.f,
-    esp: rival.estado === 'especial' ? rival.p.especial.id : null, cosas: cosas };
+    esp: rival.estado === 'especial' ? rival.p.especial.id : null,
+    ladridos: rival.estado === 'especial' && rival.esp ? rival.esp.n || 0 : 0,
+    roto: !!(rival.estado === 'especial' && rival.esp && rival.esp.roto), cosas: cosas };
 }
 
 function parametros(nivel) {
@@ -46,6 +49,11 @@ function reaccion(yo, v, d, n) {
       if (llega < 30 && azar() < .2) return plan(llega + 10, null, false, [[Math.max(1, llega - 8), 'arr']]); // baja: saltarla justo
       return plan(llega + 16, 'atr', true);
     }
+    if (o.tipo === 'humo' && dx < 170) {
+      if (dx < 90) return plan(entre(20, 30), 'atr'); // dentro no se salta: salir andando
+      if (azar() < .5) return plan(entre(18, 28), 'atr');
+      return plan(34, 'ade', false, [[1, 'arr']]);
+    }
     if (o.tipo === 'espejo' && dx < 190) return azar() < .5 ? plan(22, 'ade') : plan(26, 'atr');
     if (o.tipo === 'corazon' && dx < 60) return plan(entre(16, 26), o.x > yo.x ? (yo.mira > 0 ? 'atr' : 'ade') : (yo.mira > 0 ? 'ade' : 'atr'));
     if (o.tipo === 'piedra' && haciaMi && dx < 200) return azar() < .6 ? plan(18, 'atr') : plan(20, 'ade');
@@ -55,6 +63,10 @@ function reaccion(yo, v, d, n) {
   if (v.esp === 'rayo') {
     if (d > 190) return plan(entre(14, 26), null, true);
     return plan(20, 'ade', false, [[d < 110 ? 2 : 8, 'patada']]);
+  }
+  if (v.esp === 'ladrido' && d < 330) {
+    if ((v.ladridos >= 3 || v.roto) && d < 220) return plan(26, 'ade', false, [[d < 150 ? 4 : 10, 'golpe']]);
+    return plan(entre(16, 24), 'atr');
   }
   if (v.esp === 'latigo' && d < 340) return plan(22, 'atr');
   if (v.esp === 'lazo' && d < 420) return azar() < .7 ? plan(30, null, true) : plan(30, 'ade', false, [[1, 'arr']]);
@@ -91,7 +103,20 @@ function decidirPlan(yo, v, d, n) {
     /* agachado al disparar, el eco invierte el orden de las ondas */
     if (esp.id === 'eco') return plan(22, null, azar() < .5, [[1, 'especial', 18]]);
     if (esp.id === 'tirapiedra') return plan(24, d > 420 ? 'ade' : d < 300 ? 'atr' : null, false, [[1, 'especial']]);
+    /* la dirección elige la predicción: neutro ATACA, adelante SALTA, abajo RETROCEDE */
+    if (esp.id === 'teoria') {
+      var p3 = azar();
+      return plan(22, p3 >= .7 && p3 < .85 ? 'ade' : null, p3 >= .85, [[1, 'especial']]);
+    }
     return plan(22, null, false, [[1, 'especial']]);
+  }
+  /* con el cartel o la nube puestos, presionar por detrás */
+  if ((esp.id === 'teoria' || esp.id === 'rasta') && d > 155) {
+    var puesta = yo.combateIA.entidades.filter(function (e) { return e.duenio === yo && !e.muerta && (e.tipo === 'teoria' || e.tipo === 'humo'); })[0];
+    if (puesta && azar() < .6) {
+      if (puesta.tipo === 'humo' && (puesta.x - yo.x) * yo.mira < 90) return plan(entre(8, 12));
+      return plan(entre(10, 18), 'ade');
+    }
   }
   /* con la trampa puesta, esperar detrás de ella */
   if (esp.id === 'chamanismo' && d > 90) {
@@ -126,6 +151,17 @@ function decidirPlan(yo, v, d, n) {
   if (r < .78 && d <= BL.datos.ataques.agarre.alcance) return plan(30, null, false, [[1, 'golpe'], [1, 'patada']]);
   if (r < .9) return plan(entre(12, 20), 'atr', azar() < .4);
   return plan(entre(10, 16), 'ade');
+}
+
+/* ante el cartel de Cinesmero: decide una vez si lo lee y, si es así, no hace lo anunciado */
+function respetarCartel(yo, v, m, o, mira, n) {
+  var cartel = v.cosas.filter(function (c) { return c.tipo === 'teoria' && c.activa && !c.ref.muerta; })[0];
+  if (!cartel) return;
+  if (m.cartel !== cartel.ref) { m.cartel = cartel.ref; m.respeta = azar() < n.acierto; }
+  if (!m.respeta) return;
+  if (cartel.prediccion === 'ataca') o.golpe = o.patada = o.especial = false;
+  else if (cartel.prediccion === 'salta') o.arr = false;
+  else if (cartel.prediccion === 'retrocede' && o[mira > 0 ? 'izq' : 'der']) o.aba = true; // agachado no camina
 }
 
 function decidir(yo, rival, combate, nivel) {
@@ -175,6 +211,15 @@ function decidir(yo, rival, combate, nivel) {
       if (e.duenio === yo && e.trampa && !e.estalla && e.t > 30 && Math.abs(v.x - e.x) < 80 && azar() < .15) o.especial = true;
     }
   }
+  /* encadenar los ladridos en el compás (solo si el paso va a simularse) */
+  if (yo.p.especial.id === 'ladrido' && yo.estado === 'especial' && yo.esp && !(combate.hitstop > 0)) {
+    var q = yo.p.especial.params, s = yo.esp;
+    if (!s.roto && s.n < q.max) {
+      if (s.iaN !== s.n) { s.iaN = s.n; s.iaEn = azar() < n.acierto ? entre(q.ventanaDesde, q.ventanaHasta) : -1; }
+      if (yo.f + 1 - s.t0 === s.iaEn) o.especial = true;
+    }
+  }
+  respetarCartel(yo, v, m, o, mira, n);
   o.pulsado = {}; o.soltado = {};
   BOTONES.forEach(function (b) {
     o.pulsado[b] = o[b] && !m.previo[b];

@@ -36,11 +36,13 @@ Luchador.prototype.reiniciar = function () {
   this.lag = 0; this.destello = 0;
   this.kon = 0; this.konT = 0; this.superEspera = 0; this.superInv = false;
   this.fase2 = false;
+  this.sinSalto = false; this.cambios = 0;
 };
 
 Luchador.prototype.cambiarEstado = function (nuevo) {
   this.estado = nuevo;
   this.f = 0;
+  this.cambios++; // permite saber si una acción empezó después de cierto momento
   this.golpeActivo = null;
   if (nuevo !== 'especial') this.esp = null;
   if (LIBRES[nuevo]) { this.combo = 0; this.ataque = null; }
@@ -113,6 +115,7 @@ Luchador.prototype.intentarEspecial = function (c) {
     return false;
   }
   if (this.funado > 0) { BL.efectos.sfx('sin_energia', this.x, c.camX); BL.efectos.texto(this.x, this.y - 250, '¡FUNADO!', '#b9a5ff', 22); return false; }
+  if (!BL.especiales[esp.id]) return false; // sin su módulo de poderes no se gasta energía
   if (this.energia < esp.costo) { BL.efectos.sfx('sin_energia', this.x, c.camX); return false; }
   this.energia -= esp.costo;
   this.agachado = false;
@@ -135,7 +138,10 @@ Luchador.prototype.decidir = function (rival, c) {
   if (b.patada) { b.patada = 0; this.agachado = !!e.aba; this.iniciarAtaque(e.aba ? 'barrido' : 'patada', c); return; }
   if (b.golpe) { b.golpe = 0; this.agachado = !!e.aba; this.iniciarAtaque(e.aba ? 'golpeBajo' : 'golpe', c); return; }
   this.agachado = false;
-  if (b.arr || e.arr) { b.arr = 0; this.cambiarEstado('presalto'); return; }
+  if (b.arr || e.arr) {
+    b.arr = 0;
+    if (!this.sinSalto) { this.cambiarEstado('presalto'); return; }
+  }
   if (e.aba) { if (this.estado !== 'agachado') this.cambiarEstado('agachado'); return; }
   var factor = this.funado > 0 ? BL.datos.personajes.lucho.especial.params.velFunado : 1;
   if (adelante) {
@@ -171,7 +177,7 @@ Luchador.prototype.actualizar = function (entrada, rival, c) {
 
   /* súper pedido: espera a poder lanzarlo (p. ej. a tocar el suelo) */
   if (this.superEspera > 0 && BL.super) {
-    if (BL.super.intentar(this, rival, c)) return;
+    if (BL.super.intentar(this, rival, c)) { this.sinSalto = false; return; }
     this.superEspera--;
   }
 
@@ -179,6 +185,7 @@ Luchador.prototype.actualizar = function (entrada, rival, c) {
     case 'quieto': case 'andar': case 'retroceder': case 'agachado':
       this.decidir(rival, c); break;
     case 'presalto':
+      if (this.sinSalto) { this.cambiarEstado('quieto'); break; }
       if (this.f > 4) {
         this.cambiarEstado('aire');
         this.vy = -this.p.salto;
@@ -266,6 +273,7 @@ Luchador.prototype.actualizar = function (entrada, rival, c) {
   if (b.patada) b.patada--;
   if (b.especial) b.especial--;
   if (b.arr) b.arr--;
+  this.sinSalto = false; // las entidades (se actualizan después) lo vuelven a marcar en cada paso
 };
 
 /* el atacante sostiene la presa: 8 f para escapar */

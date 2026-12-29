@@ -1,4 +1,4 @@
-"""Recorta las hojas de poses (fondo verde, rejilla 4x3) y genera atlas + js/poses.js."""
+"""Recorta las hojas de poses (fondo verde, rejilla 4x3 o 4x4) y genera atlas + js/poses.js."""
 import json
 import sys
 from pathlib import Path
@@ -9,13 +9,16 @@ from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 HOJAS = RAIZ / "assets_poses"
 JUEGO = RAIZ / "juego"
-IDS = ["alex", "gianna", "amigable", "lucho", "sofia", "librero", "francisco", "matt", "merlin", "kevin"]
 JEFES = ["merlin", "kevin"]  # sin tarjeta: su sprite y retrato salen de la pose de guardia
+PITUCOS = ["cinesmero", "porro", "abogado"]  # igual, pero sin la limpieza de verde de los jefes
+IDS = ["alex", "gianna", "amigable", "lucho", "sofia", "librero", "francisco", "matt"] + JEFES + PITUCOS
+FILAS = {p: 4 for p in PITUCOS}  # el resto, 3; poner 3 si una hoja sale 4x3
 # ajuste manual del recorte de la cabeza, en fracciones del alto de la figura (dx, dy)
 AJUSTE_CARA = {"merlin": (0.0, 0.0), "kevin": (0.0, 0.0)}
 NOMBRES = ["guardia", "andar1", "andar2", "agachado",
            "salto", "golpePrep", "golpe", "patadaPrep",
-           "patada", "bloqueo", "golpeado", "caido"]
+           "patada", "bloqueo", "golpeado", "caido",
+           "esp1", "esp2", "victoria", "saludo"]  # las cuatro últimas, solo en hojas 4x4
 ALTO_GUARDIA = 360  # px de la pose de guardia dentro del atlas
 
 
@@ -128,17 +131,17 @@ def quitar_sombra_gris(rgba):
                 rgba[y, x0:x1, 3] = 0
 
 
-def poses(ruta):
+def poses(ruta, filas=3):
     rgb = np.asarray(Image.open(ruta).convert("RGB"))
     alto, ancho = rgb.shape[:2]
-    celdas = [[] for _ in range(12)]
+    celdas = [[] for _ in range(filas * 4)]
     for comp in componentes(mascara(rgb, ruta.name.startswith("alex"))):
         area = sum(x1 - x0 for _, x0, x1 in comp)
         if area < 150:
             continue
         cx = sum((x0 + x1 - 1) / 2 * (x1 - x0) for _, x0, x1 in comp) / area
         cy = sum(y * (x1 - x0) for y, x0, x1 in comp) / area
-        celda = min(int(cy * 3 / alto), 2) * 4 + min(int(cx * 4 / ancho), 3)
+        celda = min(int(cy * filas / alto), filas - 1) * 4 + min(int(cx * 4 / ancho), 3)
         celdas[celda].append(comp)
     res = []
     for nombre, comps in zip(NOMBRES, celdas):
@@ -201,6 +204,19 @@ def retratos(pid, figura):
     cara.save(JUEGO / "img" / f"cara_{pid}.png", optimize=True)
 
 
+def puntas(pid, chicas):
+    """Propone la entrada de PUNTAS (animador.js): extremo derecho dibujado desde el punto entre los pies."""
+    res = []
+    for nombre, im, ax in chicas:
+        if nombre not in ("golpe", "patada", "golpePrep", "bloqueo", "esp1", "esp2"):
+            continue
+        ys, xs = np.nonzero(np.asarray(im)[..., 3] > 128)
+        x = int(xs.max())
+        y = float(np.median(ys[xs >= x - 6]))
+        res.append(f"{nombre}: [{round(x - ax)}, {round(y - im.height)}]")
+    print(f"PUNTAS  {pid}: {{ {', '.join(res)} }},")
+
+
 def datos_previos():
     """El JSON de js/poses.js, para regenerar solo algunos ids."""
     texto = (JUEGO / "js" / "poses.js").read_text(encoding="utf-8")
@@ -219,15 +235,16 @@ def main():
         if not hoja.exists():
             print("sin hoja:", pid)
             continue
-        lista = poses(hoja)
-        if pid in JEFES:
+        filas = FILAS.get(pid, 3)
+        lista = poses(hoja, filas)
+        if pid in JEFES + PITUCOS:
             retratos(pid, lista[0][1])
         k = ALTO_GUARDIA / lista[0][1].height
         chicas = [(n, im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS), ax * k)
                   for n, im, ax in lista]
         cw = max(im.width for _, im, _ in chicas) + 4
         ch = max(im.height for _, im, _ in chicas) + 4
-        atlas = Image.new("RGBA", (cw * 4, ch * 3))
+        atlas = Image.new("RGBA", (cw * 4, ch * filas))
         frames = {}
         for i, (n, im, ax) in enumerate(chicas):
             x, y = i % 4 * cw + 2, i // 4 * ch + 2
@@ -237,6 +254,8 @@ def main():
         atlas.save(JUEGO / "img" / f"poses_{pid}.png", optimize=True)
         datos[pid] = {"img": f"img/poses_{pid}.png", "altoGuardia": ALTO_GUARDIA, "frames": frames}
         print(pid, atlas.size)
+        if pid in PITUCOS:
+            puntas(pid, chicas)
     (JUEGO / "js" / "poses.js").write_text(
         "// Generado por herramientas/extraer_poses.py: no editar a mano.\n"
         "(function () { 'use strict'; window.BL = window.BL || {};\n"
