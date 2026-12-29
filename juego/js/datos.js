@@ -53,7 +53,7 @@ var personajes = {
     ["6'0\"", '176 lbs', '42-32-36', 'O'], 'puno', '#27315c', '#c77dff',
     { id: 'exorcismo', nombre: 'EXORCISMO DEL ALMA', costo: 40, params: {
       P: 4, A: 26, R: 22, danio: 160, energiaAnula: 20, cerca: 160 } }),
-  /* jefes finales del arcade (DISENO_JEFES.md): no están en `orden`, no se eligen ni muestran ficha */
+  /* jefes finales del arcade (DISENO_JEFES.md): no están en `orden` pero sí se pueden elegir; sin ficha física */
   merlin: P('merlin', 'MERLÍN MIRROR', R(0, 0, 160, 230), 1, 244, 1350, 4.0, null,
     ['—', '—', '—', '—'], 'biblioteca', '#27408b', '#e6b84a',
     { id: 'espejo', nombre: 'ESPEJO DEL PASADO', costo: 40, params: {
@@ -65,6 +65,9 @@ var personajes = {
       P: 16, R: 20, cada: 26, vel: 9, recorrido: 620, ancho: 34, yAlta: 190, altoAlta: 60, yBaja: 30, altoBaja: 50,
       danio: 40, hitstun: 18, blockstun: 12, empuje: 4 } })
 };
+/* fuerza cuando se juegan como personajes normales (CPU contra CPU cercano al 50 %) */
+personajes.merlin.normal = { vida: 1400 };
+personajes.kevin.normal = { vida: 1000 };
 personajes.merlin.fase2 = { umbral: .4, energia: 40, texto: '¡LA HISTORIA CONTINÚA!' };
 personajes.kevin.fase2 = { umbral: .4, energia: 40, texto: '¡SEGUNDA TEMPORADA!' };
 

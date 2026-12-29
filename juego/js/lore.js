@@ -164,6 +164,11 @@
       fraseJefe: 'Mi espejo guarda todas las épocas. ¿Quién se atreve a mirarlo?',
       fraseLibrero: '¡Compa de pódcast, a ver si reflejas bien mis preguntas!',
       fraseDerrota: 'Se rompió el espejo... pero volveré a reflejarme.',
+      final: [
+        'Merlín colgó su espejo en la biblioteca y descubrió que, además del pasado, reflejaba las preguntas del público.',
+        'Abrió un directo para responderlas todas. A la mañana siguiente todavía quedaban algunas, y nadie quería irse a dormir.',
+        'Desde entonces el trofeo sirve de sujetalibros. El espejo opina que se ve muy bien ahí.'
+      ],
       fuentes: ['https://www.expreso.com.pe/cultural/merlin-gianfranco-y-kevin-estrenan-dudas-eternas-youtubers-se-unen-para-seguir-difundiendo-cultura-noticia/1009636/']
     },
 
@@ -179,6 +184,11 @@
       fraseJefe: '¿Una duda más? Con este megáfono, siempre hay una.',
       fraseLibrero: '¡Compa de pódcast, esta función la cerramos juntos!',
       fraseDerrota: 'La función se cortó, pero la duda sigue viva.',
+      final: [
+        'Kevin celebró el título con una función especial y anunció la noticia por megáfono, aunque todos estaban sentados en la primera fila.',
+        'La charla sobre libros y cine duró tanto que el proyector pidió un intermedio.',
+        'Al apagar las luces quedó una duda flotando: ¿habrá segunda temporada? El megáfono respondió que sí.'
+      ],
       fuentes: ['https://www.expreso.com.pe/cultural/merlin-gianfranco-y-kevin-estrenan-dudas-eternas-youtubers-se-unen-para-seguir-difundiendo-cultura-noticia/1009636/']
     }
   };

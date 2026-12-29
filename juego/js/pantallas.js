@@ -12,24 +12,11 @@ var P = BL.pantallas = {};
 var est = P.estado = {
   pantalla: 'carga', t: 0, modo: 'arcade', nivel: 'normal', cursor: 0,
   sel: [{ i: 0, listo: false }, { i: 1, listo: false }], p1: 'alex', p2: 'gianna', sede: 'lima',
-  desbloqueado: false, konami: 0, aviso: 0,
   combate: null, arcade: null, pausa: false, sinFoco: false, pausaCursor: 0, cargadas: 0, total: 1, pagina: 0, cajas: false
 };
 
-/* ---------- código Konami (menú MODO DE JUEGO): desbloquea a los jefes como jugables ---------- */
-var KONAMI = [['ArrowUp', 'KeyW'], ['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS'], ['ArrowDown', 'KeyS'], ['ArrowLeft', 'KeyA'],
-  ['ArrowRight', 'KeyD'], ['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD'], ['KeyB'], ['KeyA']];
-var pasos = []; /* últimas teclas pulsadas en el menú */
-function roster() { return est.desbloqueado ? BL.datos.orden.concat(BL.datos.jefes) : BL.datos.orden; }
-BL.entrada.alPulsar(function (codigo, repetida) {
-  if (repetida || est.pantalla !== 'modo' || est.desbloqueado) return;
-  pasos.push(codigo);
-  if (pasos.length > KONAMI.length) pasos.shift();
-  if (pasos.length === KONAMI.length && KONAMI.every(function (k, i) { return k.indexOf(pasos[i]) >= 0; })) {
-    est.desbloqueado = true; est.aviso = est.t + 240;
-    sfx('elegir');
-  }
-});
+/* rejilla de selección: los 8 de siempre más Merlín y Kevin */
+function roster() { return BL.datos.orden.concat(BL.datos.jefes); }
 
 /* ---------- textos ---------- */
 function generico(id, campo) {
@@ -128,7 +115,7 @@ function sprite(ctx, id, x, pie, alto, mira, t) {
 /* ---------- navegación ---------- */
 function musica(id) { BL.efectos.audio('musica', id); }
 function ir(nombre) {
-  est.pantalla = nombre; est.t = 0; est.pausa = false; est.aviso = 0; pasos = [];
+  est.pantalla = nombre; est.t = 0; est.pausa = false;
   BL.efectos.limpiar();
   if (!est.sinFoco) BL.efectos.audio('pausar', false);
   if (nombre === 'titulo' || nombre === 'modo' || nombre === 'controles' || nombre === 'creditos') musica('titulo');
@@ -149,6 +136,12 @@ function nivelActual() {
 }
 function crearCombate(modo) {
   est.combate = new BL.Combate(est.p1, est.p2, { sede: est.sede, modo: modo || est.modo, nivel: nivelActual() });
+  /* Merlín y Kevin pelean como uno más; solo como jefe del arcade conservan su vida y segunda fase */
+  est.combate.l.forEach(function (l, i) {
+    if (!l.p.normal || (est.arcade && i === 1)) return;
+    l.p = Object.assign(Object.create(l.p), l.p.normal, { fase2: null });
+    l.vida = l.vidaRastro = l.p.vida;
+  });
   return est.combate;
 }
 function barajar(a) {
@@ -170,7 +163,7 @@ function siguienteRival() {
 }
 function iniciarArcade(id, desde) {
   var ultimo = id === 'librero' ? 'matt' : 'librero';
-  var resto = barajar(BL.datos.orden.filter(function (x) { return x !== id && x !== ultimo; }));
+  var resto = barajar(BL.datos.orden.filter(function (x) { return x !== id && x !== ultimo && !esJefe(x); }));
   resto.push(ultimo);
   /* quien juega con un jefe no pelea contra sí mismo */
   var jefes = BL.datos.jefes.filter(function (x) { return x !== id; });
@@ -365,7 +358,6 @@ var dibujo = {
       return m[0] === 'dificultad' ? 'DIFICULTAD: ‹ ' + NOMBRE_NIVEL[est.nivel] + ' ›' : m[1];
     }), est.cursor, 150, 50, 26);
     esc(ctx, 'W/S o ↑/↓ para elegir · Enter para aceptar · Esc atrás', 480, 460, 16, '#bbb');
-    if (est.t < est.aviso) esc(ctx, '¡MERLÍN Y KEVIN DESBLOQUEADOS!', 480, 505, 26, est.t % 20 < 10 ? '#ffd23f' : '#3ee6e0');
   },
   controles: function (ctx) {
     fondoMenu(ctx, .78, '#2d4a5f');
@@ -522,7 +514,7 @@ function ficha(ctx, id, j, s) {
   esc(ctx, p.nombre, x, 70, 24, j ? '#3ee6e0' : '#ffd23f', 'center', 270);
   parrafo(ctx, BL.textoLore(id, 'apodo'), x, 98, 270, 15, '#c9c2e0', 'center', 2);
   sprite(ctx, id, x, 390, 260, j ? -1 : 1, est.t);
-  esc(ctx, esJefe(id) ? 'JEFE FINAL' : 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
+  if (!esJefe(id)) esc(ctx, 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
   esc(ctx, 'ESPECIAL: ' + p.especial.nombre, x, 436, 16, '#9be7ff', 'center', 280);
   if (s.listo) esc(ctx, '¡LISTO!', x, 270, 40, '#fff');
 }

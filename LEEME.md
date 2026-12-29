@@ -26,5 +26,5 @@ En el arcade, tras los 7 combates esperan dos jefes finales: Merlín Mirror y Ke
 ## Sobre el lore
 Los apellidos y biografías solo se usan donde había una fuente pública (ver `fuentes` en `lore.js`). De Lucho no se encontró fuente fiable.
 
-## Personajes secretos
-En la pantalla MODO DE JUEGO pulsa el código Konami: ↑ ↑ ↓ ↓ ← → ← → B A (o W W S S A D A D B A). Desbloquea a Merlín Mirror y Kevin Zavaleta como jugables hasta que cierres o recargues el juego.
+## Merlín y Kevin
+Se pueden elegir desde el inicio en arcade, versus y entrenamiento, con fuerza de personaje normal. También siguen siendo los jefes finales del arcade, ahí con su fuerza de jefe.
