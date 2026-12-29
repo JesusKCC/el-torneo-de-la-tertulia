@@ -231,11 +231,11 @@ function crearNube(l, c) {
       var x = this.x - cb.camX, i;
       var crece = lim(.25 + this.t / 16), se = lim((q.dura - this.t) / 18);
       ctx.save();
-      for (i = 0; i < 16; i++) {
-        var px = (ruido(i, 1) - .5) * (q.ancho - 46) + Math.sin(this.t / 14 + i) * 8;
-        var py = (ruido(i, 2) - .5) * (q.alto - 40) + Math.cos(this.t / 17 + i * 2) * 6;
+      for (i = 0; i < 34; i++) {
+        var px = (ruido(i, 1) - .5) * (q.ancho - 70) + Math.sin(this.t / 14 + i) * 8;
+        var py = (ruido(i, 2) - .5) * (q.alto - 64) + Math.cos(this.t / 17 + i * 2) * 6;
         ctx.globalAlpha = .34 * se;
-        circ(ctx, x + px * crece, this.y + py * crece, (20 + ruido(i, 3) * 18) * crece, i % 3 ? '#c9c5cf' : '#e9e6ee');
+        circ(ctx, x + px * crece, this.y + py * crece, (30 + ruido(i, 3) * 26) * crece, i % 3 ? '#c9c5cf' : '#e9e6ee');
       }
       ctx.restore();
     }

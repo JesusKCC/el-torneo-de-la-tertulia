@@ -78,8 +78,8 @@ var personajes = {
   abogado: P('abogado', 'THE STONERS LAWYER', R(0, 0, 160, 230), 1, 252, 1030, 3.9, null,
     ['—', '—', '—', '—'], 'pitucorp', '#25304a', '#d8c08a',
     { id: 'rasta', nombre: 'MODO RASTA', costo: 40, params: {
-      P: 18, R: 22, nace: 60, ancho: 150, alto: 130, vel: 1.5, dura: 150, cada: 40, maxTics: 3,
-      danio: 30, hitstun: 12, blockstun: 8, empuje: 0 } })
+      P: 18, R: 22, nace: 90, ancho: 240, alto: 200, vel: 1.5, dura: 150, cada: 40, maxTics: 2,
+      danio: 20, hitstun: 12, blockstun: 8, empuje: 0 } })
 };
 /* fuerza cuando se juegan como personajes normales (CPU contra CPU cercano al 50 %) */
 personajes.merlin.normal = { vida: 1400 };
