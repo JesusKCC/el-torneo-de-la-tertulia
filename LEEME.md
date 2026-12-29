@@ -1,6 +1,6 @@
 # El Torneo de la Tertulia
 
-Juego de pelea 2D estilo arcade de los 90, con los 8 personajes de las tarjetas. Parodia amistosa: frases y finales son ficción.
+Juego de pelea 2D estilo arcade de los 90, con los 8 personajes de las tarjetas y el equipo de Pitucos Marrones (Cinesmero, Porro que Ladra y The Stoners Lawyer). Parodia amistosa: frases y finales son ficción.
 
 **Para jugar:** doble clic en `juego/index.html`.
 
@@ -14,12 +14,12 @@ Juego de pelea 2D estilo arcade de los 90, con los 8 personajes de las tarjetas.
 
 Enter: aceptar. Esc: pausa o volver. M: silencio.
 
-En el arcade, tras los 7 combates esperan dos jefes finales: Merlín Mirror y Kevin Zavaleta (`juego/DISENO_JEFES.md`).
+En el arcade, los 7 combates mezclan la tertulia y los pitucos (`juego/DISENO_PITUCOS.md`). Tras ellos esperan dos jefes finales: Merlín Mirror y Kevin Zavaleta (`juego/DISENO_JEFES.md`).
 
 ## Carpetas
 - `juego/`: el juego. Los textos de cada personaje están en `juego/js/lore.js`; los números de balance, en `juego/js/datos.js`.
 - `assets_originales/`: capturas extraídas del zip.
-- `assets_poses/`: hojas de 12 poses por personaje, dibujadas con Gemini.
+- `assets_poses/`: hojas de 12 poses por personaje (16 los pitucos), dibujadas con Gemini.
 - `herramientas/extraer_sprites.py`: vuelve a generar los sprites y retratos (requiere Pillow y numpy).
 - `herramientas/extraer_poses.py`: recorta las hojas y genera las animaciones (`juego/img/poses_*.png` y `juego/js/poses.js`).
 

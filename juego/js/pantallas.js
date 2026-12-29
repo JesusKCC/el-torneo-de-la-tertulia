@@ -20,13 +20,32 @@ var est = P.estado = {
 var KONAMI = [['ArrowUp', 'KeyW'], ['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS'], ['ArrowDown', 'KeyS'], ['ArrowLeft', 'KeyA'],
   ['ArrowRight', 'KeyD'], ['ArrowLeft', 'KeyA'], ['ArrowRight', 'KeyD'], ['KeyB'], ['KeyA']];
 var pasos = []; /* últimas teclas pulsadas en el menú */
-function roster() { return est.desbloqueado ? BL.datos.orden.concat(BL.datos.jefes) : BL.datos.orden; }
+function tertulia() { return est.desbloqueado ? BL.datos.orden.concat(BL.datos.jefes) : BL.datos.orden; }
+function roster() { return tertulia().concat(BL.datos.pitucos); }
+function esPituco(id) { return BL.datos.pitucos.indexOf(id) >= 0; }
+/* rejilla de selección: índices de roster() en la tertulia (dos filas) y los pitucos (tercera) */
+function filas() {
+  var n = tertulia().length, c = Math.ceil(n / 2), o = roster(), res = [[], [], []];
+  o.forEach(function (id, i) { res[i < c ? 0 : i < n ? 1 : 2].push(i); });
+  return res;
+}
+function mover(i, mm) {
+  var f = filas(), y = 0;
+  while (f[y].indexOf(i) < 0) y++;
+  var x = f[y].indexOf(i), n = f[y].length;
+  if (mm.izq) x = (x + n - 1) % n;
+  if (mm.der) x = (x + 1) % n;
+  if (mm.arr) y = (y + f.length - 1) % f.length;
+  if (mm.aba) y = (y + 1) % f.length;
+  return f[y][Math.min(x, f[y].length - 1)];
+}
 BL.entrada.alPulsar(function (codigo, repetida) {
   if (repetida || est.pantalla !== 'modo' || est.desbloqueado) return;
   pasos.push(codigo);
   if (pasos.length > KONAMI.length) pasos.shift();
   if (pasos.length === KONAMI.length && KONAMI.every(function (k, i) { return k.indexOf(pasos[i]) >= 0; })) {
     est.desbloqueado = true; est.aviso = est.t + 240;
+    est.sel = [{ i: 0, listo: false }, { i: 1, listo: false }]; // los índices cambian
     sfx('elegir');
   }
 });
@@ -156,7 +175,8 @@ function barajar(a) {
   return a;
 }
 function fijarSede() {
-  est.sede = BL.datos.personajes[est.p2].sede;
+  var a = est.arcade;
+  est.sede = (a && a.sedes && a.sedes[a.i]) || BL.datos.personajes[est.p2].sede;
   if (BL.escenarios && BL.escenarios.preparar) { try { BL.escenarios.preparar(est.sede); } catch (e) { console.warn(e); } }
 }
 function prepararVs() { fijarSede(); ir('vs'); }
@@ -170,11 +190,22 @@ function siguienteRival() {
 }
 function iniciarArcade(id, desde) {
   var ultimo = id === 'librero' ? 'matt' : 'librero';
-  var resto = barajar(BL.datos.orden.filter(function (x) { return x !== id && x !== ultimo; }));
+  /* 6 rivales barajados: 3 + 3 pitucos; si juegas con un pituco, 4 de la tertulia + los otros 2 */
+  var otros = BL.datos.pitucos.filter(function (x) { return x !== id; });
+  var deTertulia = barajar(BL.datos.orden.filter(function (x) { return x !== id && x !== ultimo; }));
+  var resto = barajar(deTertulia.slice(0, 6 - otros.length).concat(otros));
   resto.push(ultimo);
   /* quien juega con un jefe no pelea contra sí mismo */
   var jefes = BL.datos.jefes.filter(function (x) { return x !== id; });
-  est.arcade = { id: id, rivales: resto.concat(jefes), i: desde || 0 };
+  var rivales = resto.concat(jefes);
+  /* el primer pituco pelea en su sede; los demás, en la de un tertuliano que no sale, para no repetir fondo ni canción */
+  var libres = barajar(BL.datos.orden.filter(function (x) { return rivales.indexOf(x) < 0; }));
+  var primero = true;
+  var sedes = rivales.map(function (x) {
+    if (!esPituco(x) || primero) { if (esPituco(x)) primero = false; return BL.datos.personajes[x].sede; }
+    return BL.datos.personajes[libres.pop()].sede;
+  });
+  est.arcade = { id: id, rivales: rivales, sedes: sedes, i: desde || 0 };
   est.p1 = id;
   siguienteRival();
 }
@@ -233,11 +264,7 @@ var logica = {
     lista.forEach(function (mm, j) {
       var s = est.sel[j];
       if (!s.listo) {
-        var i = s.i;
-        var n = roster().length, c = n / 2; /* dos filas */
-        if (mm.izq) i = i - i % c + (i % c + c - 1) % c;
-        if (mm.der) i = i - i % c + (i % c + 1) % c;
-        if (mm.arr || mm.aba) i = (i + c) % n;
+        var i = mover(s.i, mm);
         if (i !== s.i) { s.i = i; sfx('mover'); }
         if (mm.ok) { s.listo = est.t + 1; sfx('elegir'); }
         else if (mm.atras && !mm.pausa) { sfx('atras'); est.cursor = 0; ir('modo'); }
@@ -395,10 +422,14 @@ var dibujo = {
     var o = roster(), versus = est.modo === 'versus', t = est.t;
     fondoMenu(ctx, .68, '#33305e');
     esc(ctx, 'ELIGE TU LUCHADOR', 480, 30, 34, '#ffd23f');
-    var cols = o.length / 2, ancha = cols > 4;
-    var x0 = ancha ? 296 : 298, y0 = 62, cw = ancha ? 68 : 82, ch = ancha ? 75 : 90, sep = ancha ? 75 : 94;
+    var cw = 52, ch = 58, sep = 66, pos = [];
+    filas().forEach(function (fila, y) {
+      var x0 = 480 - ((fila.length - 1) * sep + cw) / 2;
+      fila.forEach(function (i, x) { pos[i] = { x: x0 + x * sep, y: [62, 126, 208][y] }; });
+    });
+    esc(ctx, 'PITUCOS MARRONES', 480, 197, 14, '#e8b64c');
     o.forEach(function (id, i) {
-      var x = x0 + (i % cols) * sep, y = y0 + (i / cols | 0) * 100;
+      var x = pos[i].x, y = pos[i].y;
       cara(ctx, id, x, y, cw, ch);
       [0, 1].forEach(function (j) {
         if (j === 1 && !versus) return;
@@ -522,7 +553,7 @@ function ficha(ctx, id, j, s) {
   esc(ctx, p.nombre, x, 70, 24, j ? '#3ee6e0' : '#ffd23f', 'center', 270);
   parrafo(ctx, BL.textoLore(id, 'apodo'), x, 98, 270, 15, '#c9c2e0', 'center', 2);
   sprite(ctx, id, x, 390, 260, j ? -1 : 1, est.t);
-  esc(ctx, esJefe(id) ? 'JEFE FINAL' : 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
+  esc(ctx, esJefe(id) ? 'JEFE FINAL' : esPituco(id) ? 'EQUIPO: PITUCOS MARRONES' : 'ALTURA ' + p.ficha.altura + ' · SANGRE ' + p.ficha.sangre, x, 412, 16, '#fff', 'center', 280);
   esc(ctx, 'ESPECIAL: ' + p.especial.nombre, x, 436, 16, '#9be7ff', 'center', 280);
   if (s.listo) esc(ctx, '¡LISTO!', x, 270, 40, '#fff');
 }
@@ -535,7 +566,7 @@ function lore(ctx, id) {
 function mapa(ctx, sede, sede2) {
   var img = BL.imagenes && BL.imagenes.mapa;
   var w = img ? img.width : 412, h = img ? img.height : 174, e = 1;
-  var x = 480 - w * e / 2, y = 268;
+  var x = 480 - w * e / 2, y = 282;
   w = w * 360 / Math.max(1, img ? img.width : 412); e = w / (img ? img.width : 412); h *= e; x = 480 - w / 2;
   if (img) ctx.drawImage(img, x, y, w, h);
   else { ctx.fillStyle = '#2e5c55'; ctx.fillRect(x, y, w, h); }

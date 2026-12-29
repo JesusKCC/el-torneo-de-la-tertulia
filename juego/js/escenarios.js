@@ -25,7 +25,7 @@
     iquitos: true
   };
   // Sedes de los jefes: sin fondo integrado; si falta su archivo se usa el de respaldo
-  var RESPALDO = { biblioteca: 'lima', dudas: 'lima' };
+  var RESPALDO = { biblioteca: 'lima', dudas: 'lima', pitucorp: 'lima' };
 
   // Escala de pixel arcade 90s: 1 pixel virtual = 2x2 pixeles logicos (480x270 -> 960x540)
   var S = 2;

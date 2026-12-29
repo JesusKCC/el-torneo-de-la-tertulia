@@ -63,7 +63,23 @@ var personajes = {
     ['—', '—', '—', '—'], 'dudas', '#3f6f9f', '#ff5a4d',
     { id: 'eco', nombre: 'ECO HISTÉRICO', costo: 40, params: {
       P: 16, R: 20, cada: 26, vel: 9, recorrido: 620, ancho: 34, yAlta: 190, altoAlta: 60, yBaja: 30, altoBaja: 50,
-      danio: 40, hitstun: 18, blockstun: 12, empuje: 4 } })
+      danio: 40, hitstun: 18, blockstun: 12, empuje: 4 } }),
+  /* PITUCOS MARRONES (DISENO_PITUCOS.md): se eligen en fila propia; sus especiales van en js/pitucos_poderes.js */
+  cinesmero: P('cinesmero', 'CINESMERO', R(0, 0, 160, 230), 1, 248, 980, 4.1, null,
+    ['—', '—', '—', '—'], 'pitucorp', '#4f6144', '#ffcf5a',
+    { id: 'teoria', nombre: 'TEORÍA CONFIRMADA', costo: 40, params: {
+      P: 16, R: 16, dura: 150, aviso: 10, ancho: 90, alto: 260, retrocesoF: 20,
+      danio: 130, danioRetrocede: 100, hitstun: 24, blockstun: 14, empuje: 8 } }),
+  porro: P('porro', 'PORRO QUE LADRA', R(0, 0, 160, 230), 1, 250, 940, 4.2, null,
+    ['—', '—', '—', '—'], 'pitucorp', '#2b2b33', '#e8b64c',
+    { id: 'ladrido', nombre: 'LADRIDO A COMPÁS', costo: 40, params: {
+      P: 12, A: 4, R: 24, max: 3, ventanaDesde: 14, ventanaHasta: 24, alcances: [170, 230, 300], yMin: 90, yMax: 200,
+      danios: [50, 50, 80], hitstun: 28, blockstun: 12, empuje: 4 } }),
+  abogado: P('abogado', 'THE STONERS LAWYER', R(0, 0, 160, 230), 1, 252, 1030, 3.9, null,
+    ['—', '—', '—', '—'], 'pitucorp', '#25304a', '#d8c08a',
+    { id: 'rasta', nombre: 'MODO RASTA', costo: 40, params: {
+      P: 18, R: 22, nace: 60, ancho: 150, alto: 130, vel: 1.5, dura: 150, cada: 40, maxTics: 3,
+      danio: 30, hitstun: 12, blockstun: 8, empuje: 0 } })
 };
 personajes.merlin.fase2 = { umbral: .4, energia: 40, texto: '¡LA HISTORIA CONTINÚA!' };
 personajes.kevin.fase2 = { umbral: .4, energia: 40, texto: '¡SEGUNDA TEMPORADA!' };
@@ -97,7 +113,8 @@ var superAtaque = {
 };
 [['alex', 'CONCIERTO DE PIEDRAS'], ['gianna', 'DILUVIO ARCOÍRIS'], ['amigable', 'ÚLTIMA HORA'], ['lucho', 'FUNA VIRAL'],
   ['sofia', 'MAREA FEMINISTA'], ['librero', 'BIBLIOTECA CRÍTICA'], ['francisco', 'TRUENO DE LAS HUARINGAS'],
-  ['matt', 'EXORCISMO MAYOR'], ['merlin', 'LA HISTORIA SE REPITE'], ['kevin', 'FUNCIÓN ETERNA']].forEach(function (s) { personajes[s[0]].super = s[1]; });
+  ['matt', 'EXORCISMO MAYOR'], ['merlin', 'LA HISTORIA SE REPITE'], ['kevin', 'FUNCIÓN ETERNA'],
+  ['cinesmero', 'EL BARBAS LO CONFIRMA'], ['porro', 'SEPARA TURNO'], ['abogado', 'RELAXO-O-VISION']].forEach(function (s) { personajes[s[0]].super = s[1]; });
 
 var sedes = {};
 /* id, nombre, lugar emblemático (ver DISENO_SEDES.md), x e y en mapa.png; la música es 'sede_<id>' (js/musica/<id>.js) */
@@ -108,8 +125,9 @@ var sedes = {};
 ].forEach(function (s) {
   sedes[s[0]] = { id: s[0], nombre: s[1], lugar: s[2], musica: 'sede_' + s[0], mapa: { x: s[3], y: s[4] } };
 });
-/* sedes de los jefes: en el mapa marcan Lima */
-[['biblioteca', 'BIBLIOTECA', 'Salón de los Espejos'], ['dudas', 'DUDAS ETERNAS', 'Set del podcast']].forEach(function (s) {
+/* sedes de los jefes y de los pitucos: en el mapa marcan Lima */
+[['biblioteca', 'BIBLIOTECA', 'Salón de los Espejos'], ['dudas', 'DUDAS ETERNAS', 'Set del podcast'],
+  ['pitucorp', 'PITUCORP', 'Set de la Pitucorp']].forEach(function (s) {
   sedes[s[0]] = { id: s[0], nombre: s[1], lugar: s[2], musica: 'sede_' + s[0], mapa: { x: 177, y: 113 } };
 });
 
@@ -119,6 +137,7 @@ BL.datos = {
   personajes: personajes,
   orden: ['alex', 'gianna', 'amigable', 'lucho', 'sofia', 'librero', 'francisco', 'matt'],
   jefes: ['merlin', 'kevin'],
+  pitucos: ['cinesmero', 'porro', 'abogado'],
   ataques: ataques,
   sedes: sedes,
   super: superAtaque,
@@ -132,7 +151,9 @@ BL.datos = {
     latigo: { min: 180, max: 320, prob: .15, superProb: .0004, ahorro: 0 }, funa: { min: 200, max: 800, prob: .4, superProb: .006, ahorro: .2 },
     lazo: { min: 130, max: 390, prob: .45, superProb: .005, ahorro: .15 }, rayo: { min: 200, max: 850, prob: .3, superProb: .003, ahorro: 0 },
     chamanismo: { min: 130, max: 450, prob: .4, superProb: .004, ahorro: .1 }, exorcismo: { min: 0, max: 400, prob: .6, cerca: 170, anticipa: .4, superProb: .0008, ahorro: 0 },
-    espejo: { min: 120, max: 800, prob: .4, superProb: .004, ahorro: .1 }, eco: { min: 180, max: 620, prob: .35, superProb: .002, ahorro: .1 }
+    espejo: { min: 120, max: 800, prob: .4, superProb: .004, ahorro: .1 }, eco: { min: 180, max: 620, prob: .35, superProb: .002, ahorro: .1 },
+    teoria: { min: 220, max: 700, prob: .35, superProb: .003, ahorro: .1 }, ladrido: { min: 60, max: 225, prob: .4, superProb: .006, ahorro: .3 },
+    rasta: { min: 130, max: 340, prob: .4, superProb: .003, ahorro: .1 }
   }
 };
 })();
