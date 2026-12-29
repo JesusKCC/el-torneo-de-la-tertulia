@@ -420,7 +420,7 @@
     sede_lima: 'combate_costa', sede_trujillo: 'combate_costa', sede_piura: 'combate_costa',
     sede_cusco: 'combate_sierra', sede_arequipa: 'combate_sierra', sede_puno: 'combate_sierra', sede_huancayo: 'combate_sierra',
     sede_iquitos: 'combate_selva',
-    sede_biblioteca: 'combate_costa', sede_dudas: 'combate_costa'
+    sede_biblioteca: 'combate_costa', sede_dudas: 'combate_costa', sede_pitucorp: 'combate_costa'
   };
   function resolverPista(id) { return PISTAS[id] ? id : (ALTERNAS[id] || id); }
   function registrarPista(id, p) {

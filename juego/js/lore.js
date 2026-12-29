@@ -180,6 +180,42 @@
       fraseLibrero: '¡Compa de pódcast, esta función la cerramos juntos!',
       fraseDerrota: 'La función se cortó, pero la duda sigue viva.',
       fuentes: ['https://www.expreso.com.pe/cultural/merlin-gianfranco-y-kevin-estrenan-dudas-eternas-youtubers-se-unen-para-seguir-difundiendo-cultura-noticia/1009636/']
+    },
+
+    cinesmero: {
+      apodo: 'El Barbas de la Butaca',
+      resumen: 'Crítico de cine y youtuber, voz de Pitucos Marrones. En el juego, adivina tu próxima jugada y la confirma con una claqueta.',
+      fraseInicio: '¡Tengo una teoría: esta pelea la gano yo!',
+      frasesVictoria: ['¡El Barbas lo confirma!', '¡Lo dije en el minuto uno!', '¡Cinco estrellas para mi final!'],
+      fraseDerrota: 'Ese giro de guion no lo vi venir.',
+      final: ['Cinesmero ganó el torneo y anunció que todo estaba en su teoría número 48. Nadie encontró las otras 47, pero el público aplaudió de pie.',
+        'La Pitucorp le construyó un cine de una sola butaca. Los cuyes dorados pidieron entrada y tuvo que ampliar la sala.',
+        'Hoy proyecta la final cada noche y siempre descubre un detalle nuevo. El Barbas lo confirma: habrá segunda parte.'],
+      fuentes: ['https://www.instagram.com/cinesmero/']
+    },
+
+    porro: {
+      apodo: 'El Ladrido con Ritmo',
+      resumen: 'Personaje del juego: músico de casaca negra, gorra y audífonos. Ladra a compás y, si no pierdes el ritmo, encadena tres seguidos.',
+      fraseInicio: '¡Prueba de sonido: guau, guau, uno, dos!',
+      frasesVictoria: ['¡Otra, otra! Bueno, ya, una más.', '¡Ladré en Do y ganaste… no, gané yo!', '¡Separa turno para la revancha!'],
+      fraseDerrota: 'Me salí del compás. Desde el coro, por favor.',
+      final: ['Porro que Ladra cerró el torneo con un concierto en el ring. El público no sabía la letra, así que todos ladraron el coro.',
+        'Repartió marcianos de guayaba hasta que se acabó la congeladora. La fila daba tres vueltas y todos tenían su turno separado.',
+        'Desde entonces, los perros del barrio ensayan los martes. Dicen que el más chiquito ya tiene representante.'],
+      fuentes: []
+    },
+
+    abogado: {
+      apodo: 'El Rey del Relaxo',
+      resumen: 'Personaje del juego: abogado de traje oscuro que, cuando la cosa se pone tensa, entra en modo rasta y llena el ring de humo.',
+      fraseInicio: 'Queda usted notificado: empieza la masterclass.',
+      frasesVictoria: ['Caso cerrado. No hay más preguntas.', 'Conste en actas: gané yo.', 'La masterclass fue gratis. La próxima, con cita.'],
+      fraseDerrota: 'Apelaré. Tengo copia de todo.',
+      final: ['El abogado ganó el torneo y pidió que el trofeo viniera por escrito, con tres copias y sello. El jurado aún busca la tinta.',
+        'Luego citó a todos los rivales a una gran conciliación. Firmaron la paz con apretones de manos y empanadas.',
+        'La Pitucorp lo nombró defensor oficial de los cuyes dorados. Su primer caso, media lechuga perdida, sigue en estudio.'],
+      fuentes: []
     }
   };
 })();

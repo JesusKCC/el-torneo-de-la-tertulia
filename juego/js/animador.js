@@ -19,8 +19,16 @@ var PUNTAS = {
   matt: { golpe: [211, -255], patada: [223, -309], golpePrep: [112, -200], bloqueo: [115, -238] },
   /* jefes: golpe, golpePrep (detrás del cuerpo) y bloqueo = espejo / boca del megáfono; patada = suela */
   merlin: { golpe: [243, -269], patada: [180, -288], golpePrep: [-125, -237], bloqueo: [92, -285] },
-  kevin: { golpe: [236, -266], patada: [198, -292], golpePrep: [-160, -215], bloqueo: [126, -274] }
+  kevin: { golpe: [236, -266], patada: [198, -292], golpePrep: [-160, -215], bloqueo: [126, -274] },
+  /* pitucos: medidas por herramientas/extraer_poses.py */
+  cinesmero: { golpePrep: [133, -207], golpe: [235, -222], patada: [172, -233], bloqueo: [122, -235], esp1: [102, -215], esp2: [137, -305] },
+  porro: { golpePrep: [127, -203], golpe: [211, -258], patada: [171, -226], bloqueo: [118, -236], esp1: [131, -163], esp2: [115, -206] },
+  abogado: { golpePrep: [130, -204], golpe: [224, -272], patada: [176, -228], bloqueo: [119, -237], esp1: [116, -266], esp2: [142, -245] }
 };
+/* sin medidas propias todavía (atlas pendiente o recién generado) */
+var PUNTA_BASE = { golpe: [200, -265], patada: [210, -300], golpePrep: [115, -215], bloqueo: [110, -245] };
+/* cuadros extra de las hojas 4x4: si el atlas no los tiene, se usa uno de los 12 */
+var SUSTITUTO = { esp1: 'golpePrep', esp2: 'golpe', victoria: 'golpePrep', saludo: 'guardia' };
 /* cuadros "caido" dibujados con la cabeza hacia delante: se voltean para que caiga de espaldas */
 var CAIDO_VOLTEADO = { alex: true, sofia: true, francisco: true };
 
@@ -35,7 +43,10 @@ var ESPECIALES = {
   chamanismo: ['golpePrep', 'agachado', 'agachado'],
   exorcismo: ['golpePrep', 'bloqueo', 'guardia'],
   espejo: ['golpePrep', 'bloqueo', 'guardia'],
-  eco: ['golpePrep', 'golpe', 'golpePrep']
+  eco: ['golpePrep', 'golpe', 'golpePrep'],
+  teoria: ['esp1', 'esp2', 'guardia'],
+  ladrido: ['esp1', 'esp2', 'guardia'],
+  rasta: ['esp1', 'esp2', 'esp2'] // el disfraz se mantiene hasta terminar
 };
 
 function lienzo(w, h) {
@@ -44,6 +55,7 @@ function lienzo(w, h) {
   return c;
 }
 function datosAtlas(id) { return atlas[id] && BL.poses && BL.poses[id] ? BL.poses[id] : null; }
+function tiene(id, k) { return !!(BL.poses && BL.poses[id] && BL.poses[id].frames[k]); }
 function limitar(v, a, b) { return v < a ? a : v > b ? b : v; }
 
 /* punto local (mirando a la derecha, origen en los pies) tras la transformación de la pose */
@@ -63,13 +75,16 @@ function apuntar(o, punta, esc, tx, ty, minX, maxX) {
 /* qué cuadro y con qué transformación leve */
 function pose(l, t) {
   var o = { k: 'guardia', x: 0, y: 0, rot: 0, px: 0, py: 0, sx: 1, sy: 1, compuesto: false, recorte: false, voltear: false };
-  var e = l.estado, f = l.f, p = l.p, a = l.ataque ? l.ataqueDe(l.ataque) : null, P = PUNTAS[l.id];
+  var e = l.estado, f = l.f, p = l.p, a = l.ataque ? l.ataqueDe(l.ataque) : null, P = PUNTAS[l.id] || PUNTA_BASE;
   var s = p.alturaPx / (BL.poses && BL.poses[l.id] ? BL.poses[l.id].altoGuardia : 360);
   var suelo = BL.datos.SUELO;
   function squash(x, y) { o.sx = x; o.sy = y; }
   function caido() { o.k = 'caido'; o.voltear = !!CAIDO_VOLTEADO[l.id]; }
 
-  if (e === 'quieto' || e === 'intro') {
+  var presentando = e === 'quieto' && BL.combateActual && BL.combateActual.fase === 'intro';
+  if (presentando && f < 70 && tiene(l.id, 'saludo')) {
+    o.k = 'saludo';
+  } else if (e === 'quieto' || e === 'intro') {
     squash(1, 1 + .012 * Math.sin((t + l.id.length * 7) / 8));
   } else if (e === 'andar' || e === 'retroceder') {
     var cada = Math.max(5, Math.round(38 / p.vel)), ciclo = ['andar1', 'guardia', 'andar2', 'guardia'];
@@ -94,7 +109,7 @@ function pose(l, t) {
     o.k = 'golpeado'; o.rot = -.12; o.y = -10;
   } else if (e === 'especial') {
     var esp = l.esp || {}, fase = esp.pose || 'prep', tabla = ESPECIALES[p.especial.id];
-    o.k = fase === 'prep' || fase === 'carga' ? tabla[0] : fase === 'recupera' ? tabla[2] : tabla[1];
+    o.k = !tabla ? 'guardia' : fase === 'prep' || fase === 'carga' ? tabla[0] : fase === 'recupera' ? tabla[2] : tabla[1];
     if (fase === 'carga') { o.x = t % 4 < 2 ? 1.5 : -1.5; squash(1.03, .97); }
     if (fase === 'suelta') o.rot = .04;
     if (fase === 'guardia') { o.y = -4 - Math.sin(t * .3) * 3; }
@@ -114,9 +129,11 @@ function pose(l, t) {
     if (f < 7) { o.k = 'golpeado'; o.rot = -.45; o.py = -p.alturaPx * .4; } else caido();
   } else if (e === 'victoria') {
     var b = Math.abs(Math.sin(f / 11));
-    o.k = Math.floor(f / 35) % 2 ? 'guardia' : 'golpePrep';
+    if (tiene(l.id, 'victoria')) { o.k = 'victoria'; b *= .4; }
+    else o.k = Math.floor(f / 35) % 2 ? 'guardia' : 'golpePrep';
     o.y = -b * 18; squash(1.02 - .03 * b, .98 + .03 * b);
   }
+  if (SUSTITUTO[o.k] && !tiene(l.id, o.k)) o.k = SUSTITUTO[o.k];
   return o;
 }
 
@@ -188,7 +205,7 @@ function punta(l) {
   var d = datosAtlas(l.id), a = l.ataque ? l.ataqueDe(l.ataque) : null, o, q, pt;
   if (d) {
     o = pose(l, 0);
-    pt = PUNTAS[l.id][o.k];
+    pt = (PUNTAS[l.id] || PUNTA_BASE)[o.k];
     if (pt) {
       q = mover(o, pt[0] * l.p.alturaPx / d.altoGuardia, pt[1] * l.p.alturaPx / d.altoGuardia);
       /* el cuadro compuesto baja el torso entero, así que la fórmula ya lo incluye */
