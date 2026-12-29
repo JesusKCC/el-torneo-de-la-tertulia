@@ -23,7 +23,7 @@ var PUNTAS = {
   /* pitucos: medidas por herramientas/extraer_poses.py */
   cinesmero: { golpePrep: [133, -207], golpe: [235, -222], patada: [172, -233], bloqueo: [122, -235], esp1: [102, -215], esp2: [137, -305] },
   porro: { golpePrep: [127, -203], golpe: [211, -258], patada: [171, -226], bloqueo: [118, -236], esp1: [131, -163], esp2: [115, -206] },
-  abogado: { golpePrep: [130, -204], golpe: [224, -272], patada: [176, -228], bloqueo: [119, -237], esp1: [116, -266], esp2: [142, -245] }
+  abogado: { golpePrep: [130, -204], golpe: [225, -272], patada: [176, -229], bloqueo: [119, -238], esp1: [116, -266], esp2: [140, -246] }
 };
 /* sin medidas propias todavía (atlas pendiente o recién generado) */
 var PUNTA_BASE = { golpe: [200, -265], patada: [210, -300], golpePrep: [115, -215], bloqueo: [110, -245] };

@@ -22,7 +22,7 @@ Todos: `miraBase` 1, `recorte` R(0,0,160,230), brazo `null`, costo 40, sede `pit
 |---|---|---|---|
 | `teoria` cinesmero | **Predicción**: cuelga sobre el rival un cartel con lo que "va a hacer". Neutro = ATACA, adelante = SALTA, abajo = RETROCEDE. Si lo hace, cae una claqueta | P16, R16; dura 150 f; al cumplirse, aviso 10 f y caja 90×260 sobre el rival. ATACA/SALTA 130, stun 24/14; RETROCEDE (20 f acumulados andando atrás) 100, imbloqueable. En el aire derriba | leer el icono y no hacerlo durante 2,5 s; golpear a Cinesmero borra el cartel si aún no se cumplió |
 | `ladrido` porro | **Cadena rítmica**: hasta 3 ladridos; cada uno sale solo si se pulsa especial en el compás | P12, A4 por ladrido, ventana de pulsación 14–24 f tras el anterior, R24. Alcance 170 / 230 / 300, alto 90–200; 50 / 50 / 80 (142 con escalado), el 3.º derriba; stun 28/12; empuje 4. Fuera de ventana: "¡FUERA DE COMPÁS!" y recuperación | bloquear y castigar el hueco (−15 al final), saltar, quedarse a >300 px |
-| `rasta` abogado | **Nube que se queda**: se viste de rasta y exhala humo de puro. La nube avanza lento y dentro no se puede saltar | P18, R22; nube 150×130 que nace a 60 px, 1.5 px/f, dura 150 f; dentro: 30 cada 40 f (máx. 3), stun 12/8, sin salto. Una nube a la vez; se disipa si golpean al abogado | salir retrocediendo antes de que alcance, saltarla desde fuera, golpearlo de lejos |
+| `rasta` abogado | **Nube que se queda**: se viste de rasta y exhala humo de puro. La nube avanza lento y dentro no se puede saltar | P18, R22; nube 240×200 que nace a 90 px, 1.5 px/f, dura 150 f; dentro: 20 cada 40 f (máx. 2), stun 12/8, sin salto. Una nube a la vez; se disipa si golpean al abogado | salir retrocediendo antes de que alcance, saltarla desde fuera, golpearlo de lejos |
 
 **Notas de implementación (comprobadas en el código actual)**
 - `teoria`: entidad `{unica, trampa:true, estalla:0}` que sigue al rival; `romperTrampa` ya borra lo que tenga `trampa && !estalla`, así que basta poner `estalla = 1` al cumplirse. Cuenta solo acciones **iniciadas después** de colgar el cartel (cambio de `estado` a `ataque|ataqueAire|agarre|especial`, o a `presalto`).
@@ -49,15 +49,15 @@ Hoja de **16 cuadros** (4×4): los 12 de siempre más `esp1`, `esp2`, `victoria`
 
 | Estado | cinesmero | porro | abogado |
 |---|---|---|---|
-| quieto / andar | se acaricia la barba; paso tranquilo, libreta en mano | cabecea al ritmo; paso con balanceo | erguido, maletín; paso firme |
-| agachado / salto | se esconde tras la libreta / libreta en alto | cuclillas marcando el pulso / rodillas recogidas | rodilla en tierra, maletín de escudo / corbata al viento |
+| quieto / andar | se acaricia la barba; paso tranquilo, libreta en mano | cabecea al ritmo; paso con balanceo | erguido, puños en guardia; paso firme |
+| agachado / salto | se esconde tras la libreta / libreta en alto | cuclillas marcando el pulso / rodillas recogidas | rodilla en tierra / corbata al viento |
 | golpe | estocada con claqueta de mano | golpe con micrófono | estocada con carpeta enrollada |
 | patada | patada frontal pesada | patada con giro de hombros | patada recta, traje impecable |
-| bloqueo / golpeado | libreta delante / se cubre los ojos, como ante un spoiler | antebrazos cruzados / audífonos ladeados | maletín al frente / corbata sobre la cara |
+| bloqueo / golpeado | libreta delante / se cubre los ojos, como ante un spoiler | antebrazos cruzados / audífonos ladeados | antebrazos al frente / corbata sobre la cara |
 | especial (`esp1` → `esp2`) | mano en la barba, piensa → índice en alto | toma aire → ladra con las manos de bocina | se pone el gorro rasta → exhala el humo |
 | caído | claqueta sobre el pecho | gorra en la cara | papeles alrededor |
 | `saludo` (intro) | mira a cámara y señala | ajusta los audífonos | se acomoda la corbata |
-| `victoria` | brazos abiertos, claqueta en alto | canta al micrófono | cierra el maletín y asiente |
+| `victoria` | brazos abiertos, claqueta en alto | canta al micrófono | cruza los brazos y asiente |
 
 ## 5. Textos (`lore.js`)
 Frases y finales son ficción. **`fuentes`:** solo hay dos URL; con ellas `resumen` menciona datos públicos. Los otros tres describen al personaje del juego (regla §3.2) hasta que se aporte el enlace.
@@ -103,7 +103,7 @@ abogado: {
 
 - **cinesmero:** `Adult man, black wavy hair, big full black beard, muted olive polo shirt #4f6144, dark jeans, brown shoes, small plain clapperboard in the front hand. Punch thrusts the clapperboard. Special A: hand on beard, thinking. Special B: index finger raised in triumph. Victory: arms open, clapperboard up. Greeting: points at the viewer.`
 - **porro:** `Adult man, plain black cap, greying goatee, gold-rimmed dark glasses, black leather jacket over grey t-shirt, black jeans, headphones around the neck, plain microphone in the front hand. Punch thrusts the microphone. Special A: deep breath, chest out. Special B: leaning forward shouting, both hands cupped around the mouth. Victory: singing, one arm up. Greeting: adjusting headphones. No cigarettes, no leaves, no smoke.`
-- **abogado:** `Adult man, shaved head, dark navy suit, white shirt, sand-colored tie, black shoes, brown briefcase in the rear hand. Punch thrusts a rolled folder. Special A: putting on a knitted red, yellow and green rasta cap on his shaved head (no dreadlocks, no long hair), no glasses, colorful open shirt, loose tie, brightly colored knee-length bermuda shorts, brown leather sandals without socks; same light skin tone as in every other cell. Special B: same rasta outfit, holding a thick cigar and exhaling to the right. Victory: closing the briefcase, nodding. Greeting: straightening tie.`
+- **abogado:** `Adult man, shaved head, dark navy suit, white shirt, sand-colored tie, black shoes, empty hands, no briefcase. Punch thrusts a rolled folder. Special A: putting on a knitted red, yellow and green rasta cap on his shaved head (no dreadlocks, no long hair), no glasses, colorful open shirt, loose tie, brightly colored knee-length bermuda shorts, brown leather sandals without socks; same light skin tone as in every other cell. Special B: same rasta outfit, holding a thick cigar and exhaling to the right. Victory: arms crossed, nodding. Greeting: straightening tie.`
 
 **Referencia ya disponible:** `assets_poses/pitucos_concepto.jpg` (los tres en guardia). Manda en rostro, estilo y proporciones. Diferencia por decidir: allí el polo de Cinesmero es verde vivo.
 
@@ -168,7 +168,7 @@ Opus reparte, revisa cada entrega y es el único que integra. Nadie edita un arc
 3. **Arcade** con los 11: 7 rivales sin repetir según la tabla, jefes, final de 3 páginas y créditos; continuar repite el combate en la misma sede.
 4. **teoria:** cada predicción se cumple solo con su acción; sin hacerla, 0 de daño en 150 f; golpear a Cinesmero la borra.
 5. **ladrido:** pulsar a 13 f o a 25 f corta la cadena; a 14–24 f sigue; 142 en total ±2 sin bloquear.
-6. **rasta:** la nube quita 30 por tic y como mucho 90; dentro no se salta y al salir sí; golpear al abogado la borra; un round nuevo la limpia. En el súper la pantalla queda negra con el rótulo y los ocho golpes suenan a tiempo.
+6. **rasta:** la nube quita 20 por tic y como mucho 40; dentro no se salta y al salir sí; golpear al abogado la borra; un round nuevo la limpia. En el súper la pantalla queda negra con el rótulo y los ocho golpes suenan a tiempo.
 7. **Súper** de los tres: 330 sin bloquear, ~15 % bloqueado. Matt anula lo indicado en §2 sin errores.
 8. **Balance:** 20 combates CPU contra CPU por pareja, nivel normal: cada uno de los 11 gana 35–65 % en total; ninguna pareja pasa de 80 %; ninguno se cuelga. Los jefes siguen en 60–80 %.
 9. **A la vista:** 16 cuadros distinguibles, ropa completa sin huecos verdes, retratos centrados, miran al rival en ambos lados. Fondo con `camX` 0, 220 y 440. Canción sin corte al repetir. ≥55 fps.
